@@ -1,0 +1,38 @@
+{
+ "video": {
+  "mp4": "media/clips/real-trial-7.mp4",
+  "webm": "media/clips/real-trial-7.webm",
+  "poster": "media/clips/real-trial-7.jpg",
+  "w": 720,
+  "h": 900,
+  "fps": 30,
+  "duration": 20.033
+ },
+ "episode": "real-s500-trial-007",
+ "map": "log_t = (video_t - video_t0) * speed + log_t0",
+ "video_t0": 3.0,
+ "log_t0": 0.0,
+ "speed": 1.0,
+ "cues": [
+  {
+   "video_t": 3.0,
+   "log_t": 0.0,
+   "label": "attack start"
+  },
+  {
+   "video_t": 16.99,
+   "log_t": 13.99,
+   "label": "target reached"
+  }
+ ],
+ "poster_t": 3.0,
+ "log_window": [
+  -3.0,
+  17.033
+ ],
+ "residual_s": 0.1,
+ "omitted_cues": [
+  "lift-off"
+ ],
+ "verified": "One method only: the UAV's bearing and elevation in the image against the logged GPS track over 17 s (5.68 s); the second half alone gives 5.69 s, the first half, which is mostly hover, gives a weak 5.52 s. No lift-off or landing is in this recording, so there is no second, independent check; the residual (about 0.1 s) is an estimate from the fit's width and the agreement of its halves. A sync check (the clip beside the logged distance, ground speed, altitude and track, with a cursor at the mapped log time) was rendered, and its frames at the clip start, at each cue and mid-clip were viewed as a check for gross errors."
+}

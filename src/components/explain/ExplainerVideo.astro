@@ -1,0 +1,117 @@
+---
+// The explainer video that opens the page (full 72rem wide, edge-to-edge 1600:820 + controls, theme-synced).
+import { CAPTION_SOURCE } from "../../lib/gap/ui";
+import { OSM_COPYRIGHT } from "../console/parts/Attribution";
+---
+
+<figure
+  class="gap-wide not-prose mt-3 mb-12"
+  aria-label="Explainer video: how a gyro bias steers a drone"
+>
+  <div id="gap-explainer-box" class="w-full overflow-hidden rounded-lg border border-gap-rule bg-background">
+    <iframe
+      id="gap-explainer-frame"
+      data-player={import.meta.env.BASE_URL + "explainer-cut/player.html"}
+      title="GAP Interactive Explainer"
+      class="block w-full border-0"
+      style="height: 750px;"
+      allowfullscreen
+    ></iframe>
+  </div>
+
+  <figcaption class="mx-auto mt-3 max-w-[44rem] text-center">
+    <p class:list={[CAPTION_SOURCE, "m-0 text-center"]}>
+      Terrain © swisstopo; map data{" "}
+      <a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener"
+        class="underline decoration-gap-rule underline-offset-2 hover:text-foreground"
+      >
+        <span class="sm:hidden">© OpenStreetMap contributors</span>
+        <span class="hidden sm:inline">{OSM_COPYRIGHT}</span>
+      </a>
+      .
+    </p>
+  </figcaption>
+</figure>
+
+<script is:inline>
+(() => {
+  const box = document.getElementById("gap-explainer-box");
+  const frame = document.getElementById("gap-explainer-frame");
+  if (!box || !frame) return;
+
+  const deviceTheme = window.matchMedia("(prefers-color-scheme: dark)");
+  const getTheme = () => {
+    const root = document.documentElement;
+    if (root.dataset.theme === "light" || root.dataset.theme === "dark") return root.dataset.theme;
+    return deviceTheme.matches ? "dark" : "light";
+  };
+
+  const syncTheme = () => {
+    const theme = getTheme();
+    try {
+      frame.contentWindow?.postMessage({ type: "theme", theme }, location.origin);
+    } catch {}
+  };
+
+  const initial = getTheme();
+  if (!frame.src.includes("theme=")) {
+    frame.src = frame.dataset.player + "?theme=" + initial;
+  }
+
+  frame.addEventListener("load", syncTheme);
+  deviceTheme.addEventListener("change", syncTheme);
+  new MutationObserver(syncTheme).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class", "data-theme"],
+  });
+
+  // In browsers without iframe fullscreen, keep the same player and playhead.
+  let expanded = false;
+  function expand(on) {
+    expanded = on;
+    frame.contentWindow?.postMessage({type:"film-expanded",on},location.origin);
+    box.classList.toggle("film-expanded",on);
+    document.documentElement.classList.toggle("film-open",on);
+    resize();
+  }
+  window.addEventListener("message",event=>{
+    if(event.origin === location.origin && event.source === frame.contentWindow && event.data?.type === "expand-film")
+      expand(!expanded);
+  });
+  window.addEventListener("keydown",event=>{
+    if(expanded && event.key==="Escape") expand(false);
+  });
+
+  const resize = () => {
+    if(expanded) {
+      frame.style.height="100%";
+      return;
+    }
+    const w = box.clientWidth;
+    if (!w) return;
+    // The portrait cut stacks the 1040×820 camera, a 150px figure, captions and controls.
+    const h = w <= 700 ? Math.min(w * 820 / 1040, 400) + 394
+      : w * 820 / 1600 + (w <= 768 ? 178 : 176);
+    frame.style.height = Math.round(h) + "px";
+  };
+  new ResizeObserver(resize).observe(box);
+  window.addEventListener("resize", resize);
+  resize();
+})();
+</script>
+
+<style>
+  :global(html.film-open) {overflow:hidden}
+  #gap-explainer-box.film-expanded {
+    position:fixed;
+    inset:0;
+    z-index:1000;
+    height:100dvh;
+    border:0;
+    border-radius:0;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+</style>

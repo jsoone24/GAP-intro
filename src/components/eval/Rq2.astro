@@ -1,0 +1,170 @@
+---
+// Table 4 rates for the 10 m cylinder. The vertical line marks the RQ1 baseline.
+// A higher rate under noise is not an improvement: no arrows, no "better" wording.
+import { NBSP, pct } from "../../lib/gap/format";
+import { CAPTION } from "../../lib/gap/ui";
+import { AXIS_TICK, FIG_TITLE, GRID, KEY } from "./fig";
+import { readPublicJson } from "./data.server";
+
+type Region = "cyl_20m" | "sph_20m" | "cyl_10m" | "sph_10m";
+interface Rq2 {
+  noise_model: {
+    tracking: { sigma_position_m: number; sigma_attitude_deg: number };
+    delay_loss: { command_loss_prob: number };
+  };
+  conditions: Record<"none" | "tracking" | "delay_loss" | "both", { paper_success_pct: Record<Region, number> }>;
+}
+
+const d = readPublicJson<Rq2>("data/corpus/rq2-noise.json");
+const tr = d.noise_model.tracking;
+const loss = d.noise_model.delay_loss.command_loss_prob * 100;
+const v = (k: keyof Rq2["conditions"]) => d.conditions[k].paper_success_pct.cyl_10m;
+
+const LO = 0;
+const HI = 100;
+const at = (x: number) => `${((x - LO) / (HI - LO)) * 100}%`;
+const ticks = [0, 25, 50, 75, 100];
+const ref = v("none");
+
+const rows = [
+  { key: "none", label: "No noise", value: v("none"), ref: true },
+  { key: "tracking", label: "Tracking noise", value: v("tracking") },
+  { key: "delay_loss", label: "Delay and loss", value: v("delay_loss") },
+  { key: "both", label: "Both", value: v("both") },
+].map((row) => ({
+  ...row,
+  tip: `${row.label}\n${pct(row.value)} success, 10${NBSP}m cylinder${row.ref ? "\nNo-noise reference (RQ1)" : ""}`,
+}));
+const aria = `Success rate on the 10 m cylinder by noise condition, on a 0 to 100% scale: ${rows
+  .map((r) => `${r.label} ${pct(r.value)}`)
+  .join(", ")}.`;
+---
+
+<figure class="gap-stage not-prose my-8" aria-label="RQ2 results">
+  <p class:list={[FIG_TITLE, "mb-4"]}>
+    With noise, GAP still <span class={KEY.target}>reached the target</span> in more than 85% of attacks
+  </p>
+  <div class="grid gap-8 lg:grid-cols-2 lg:items-start">
+    <div>
+      <div role="group" aria-label={aria} class="[--lw:8.25rem]">
+        <ul data-tip-group class="relative m-0 list-none p-0">
+          {
+            rows.map((r) => (
+              <li class="grid grid-cols-[var(--lw)_minmax(0,1fr)_3.75rem] items-center gap-x-3 py-2 sm:py-4 max-[30rem]:grid-cols-[minmax(0,1fr)_3.75rem] max-[30rem]:gap-y-0.5">
+                <span class:list={["text-sm leading-5 max-[30rem]:col-span-2", r.ref ? "text-muted-foreground" : "text-foreground font-medium"]}>
+                  {r.label}
+                  {r.ref && <span class="max-sm:hidden"> (RQ1)</span>}
+                </span>
+                <span class="relative block h-8 bg-muted/70 rounded-xs overflow-hidden" data-tip={r.tip} tabindex="-1" role="img" aria-label={r.tip}>
+                  {ticks.map((t) => (
+                    <span class:list={[GRID, "absolute inset-y-0 w-px opacity-50"]} style={`left:${at(t)}`} />
+                  ))}
+                  <span
+                    class:list={[
+                      "absolute inset-y-0 left-0 rounded-xs",
+                      r.ref ? "bg-foreground/35" : "bg-gap-target",
+                    ]}
+                    style={`width:${at(r.value)}`}
+                  />
+                  <span class="bg-foreground absolute inset-y-0 w-0.5 opacity-75" style={`left:${at(ref)}`} />
+                </span>
+                <span class:list={["text-right text-sm tabular-nums", r.ref ? "text-muted-foreground" : "text-foreground font-semibold"]}>
+                  {pct(r.value)}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="grid grid-cols-[var(--lw)_minmax(0,1fr)_3.75rem] gap-x-3 max-[30rem]:grid-cols-[minmax(0,1fr)_3.75rem]" aria-hidden="true">
+          <span class="max-[30rem]:hidden" />
+          <span class="relative block h-5">
+            {
+              ticks.map((t, i) => (
+                <span
+                  class:list={[
+                    AXIS_TICK, "absolute top-1",
+                    i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2",
+                  ]}
+                  style={`left:${at(t)}`}
+                >
+                  {t}%
+                </span>
+              ))
+            }
+          </span>
+        </div>
+      </div>
+      <figcaption class={CAPTION}>
+        <ul class="gap-notes">
+          <li>All conditions used the same policy without retraining.</li>
+          <li>The vertical line marks the no-noise baseline.</li>
+        </ul>
+      </figcaption>
+    </div>
+
+    <div class="rounded-lg border border-border bg-muted/35 p-4">
+      <p class="m-0 text-sm font-semibold text-foreground">Noise &amp; delivery uncertainty injected</p>
+      <p class="m-0 mt-0.5 text-xs text-muted-foreground">Observation Gaussian spread and 1 Hz bias command channel jitter</p>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2">
+        <div class="rounded-md border border-border bg-card p-3">
+          <div class="flex items-baseline justify-between text-xs">
+            <span class="font-medium text-foreground">Position noise</span>
+            <span class="tabular-nums text-gap-believed font-semibold">σ = {tr.sigma_position_m}{NBSP}m</span>
+          </div>
+          <svg viewBox="0 0 180 78" class="mt-2 block w-full" aria-hidden="true">
+            <line x1="10" y1="54" x2="170" y2="54" stroke="var(--gap-rule)" stroke-width="1" />
+            <line x1="90" y1="8" x2="90" y2="54" stroke="var(--gap-rule)" stroke-dasharray="3 2" stroke-width="1" />
+            <path d="M16 54 C42 54, 62 12, 90 12 C118 12, 138 54, 164 54 Z" fill="color-mix(in oklab, var(--gap-believed) 18%, transparent)" stroke="var(--gap-believed)" stroke-width="1.75" />
+            <line x1="66" y1="30" x2="114" y2="30" stroke="var(--foreground)" stroke-width="1" />
+            <text x="90" y="70" text-anchor="middle" class="fill-muted-foreground text-xs">±3σ (±0.89 m)</text>
+          </svg>
+        </div>
+        <div class="rounded-md border border-border bg-card p-3">
+          <div class="flex items-baseline justify-between text-xs">
+            <span class="font-medium text-foreground">Attitude noise</span>
+            <span class="tabular-nums text-gap-believed font-semibold">σ = {tr.sigma_attitude_deg}°</span>
+          </div>
+          <svg viewBox="0 0 180 78" class="mt-2 block w-full" aria-hidden="true">
+            <line x1="10" y1="54" x2="170" y2="54" stroke="var(--gap-rule)" stroke-width="1" />
+            <line x1="90" y1="8" x2="90" y2="54" stroke="var(--gap-rule)" stroke-dasharray="3 2" stroke-width="1" />
+            <path d="M16 54 C42 54, 62 12, 90 12 C118 12, 138 54, 164 54 Z" fill="color-mix(in oklab, var(--gap-believed) 18%, transparent)" stroke="var(--gap-believed)" stroke-width="1.75" />
+            <line x1="66" y1="30" x2="114" y2="30" stroke="var(--foreground)" stroke-width="1" />
+            <text x="90" y="70" text-anchor="middle" class="fill-muted-foreground text-xs">±3σ (±3.10°)</text>
+          </svg>
+        </div>
+      </div>
+      <div class="mt-3 rounded-md border border-border bg-card p-3">
+        <div class="flex items-baseline justify-between text-xs">
+          <span class="font-medium text-foreground">Injection delay &amp; loss (real-flight channel)</span>
+          <span class="tabular-nums text-gap-computed font-semibold">{pct(loss)} lost · 1.087{NBSP}s mean</span>
+        </div>
+        <svg viewBox="0 0 360 44" class="mt-2 block w-full" aria-hidden="true">
+          <line x1="12" y1="22" x2="348" y2="22" stroke="var(--gap-rule)" stroke-width="1.25" />
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+            const x = 24 + i * 44;
+            const lost = i === 2 || i === 6;
+            const jitter = lost ? 0 : (i % 2 === 0 ? 4 : -2);
+            return (
+              <g>
+                <line x1={x} y1="8" x2={x} y2="36" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="3 2" />
+                {lost ? (
+                  <text x={x} y="25" text-anchor="middle" class="fill-gap-target text-xs font-semibold">×</text>
+                ) : (
+                  <circle cx={x + jitter} cy="22" r="4.5" fill="var(--gap-computed)" />
+                )}
+              </g>
+            );
+          })}
+        </svg><ul class="gap-notes">
+          <li>In this illustration, dashed lines mark one-second intervals.</li>
+          <li>Orange dots show arrivals. A cross (×) marks a lost packet.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<script>
+  import { initChartTips } from "../../lib/gap/charttip";
+  initChartTips();
+</script>

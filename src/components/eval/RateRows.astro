@@ -1,0 +1,213 @@
+---
+// Horizontal bar rows with direct labels, used by RQ1 (method, reach time), RQ2 (noise) and RQ4.
+// The value text is real text (read by screen readers); bars,
+// gridlines and the reference line are decoration (aria-hidden).
+//
+// - Label column on the left (name, n, one muted sub-line), bar column on the right with hairline
+//   gridlines at `ticks`; the value is printed right after the bar's end.
+// - `strong` rows draw in ink with a semibold value; the others in muted grey.
+// - `refLine` draws a solid ink hairline (a reference, never dashed) labelled above the rows.
+// - Rows stack on phones (below 40rem; `narrow` rows below 30rem): the name, the muted sub-line
+//   ("n = 24 · sub" for narrow rows), then the bar across the full width (gridlines then show only as
+//   axis ticks).
+
+import { AXIS_LINE, AXIS_TICK, GRID } from "./fig";
+
+interface Row {
+  label: string;
+  /** Shown after the label in muted text, e.g. "n = 1,200". */
+  n?: string;
+  /** One short muted line under the label. */
+  sub?: string;
+  value: number;
+  /** Printed after the bar, e.g. "85.1%". */
+  text: string;
+  strong?: boolean;
+  /** Bar colour: "target" draws the bar in the target magenta (reached the target). Default: ink if
+   *  strong, else muted grey. */
+  tone?: "target";
+}
+
+interface Props {
+  rows: Row[];
+  /** Value at the right end of the bar column. */
+  max: number;
+  ticks: { v: number; text: string }[];
+  refLine?: { v: number; text: string };
+  /** Title above the rows (text-sm, medium). */
+  title?: string;
+  /** Narrow label column (e.g. inside a side column). */
+  narrow?: boolean;
+  /** With `narrow`: a 12rem label column from 640px, for longer names ("Reached the target 21 of 24"). */
+  wideLabels?: boolean;
+  /** Grow to the parent's height (a flex column): the rows share the extra height and the bars
+   *  thicken from 64rem. Used where a chart sits beside a taller drawing (RQ1). */
+  fill?: boolean;
+  class?: string;
+}
+
+const {
+  rows,
+  max,
+  ticks,
+  refLine,
+  title,
+  narrow = false,
+  wideLabels = false,
+  fill = false,
+  class: cls,
+} = Astro.props;
+const at = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
+const lw = narrow
+  ? wideLabels
+    ? "[--lw:8rem] sm:[--lw:12rem]"
+    : "[--lw:8rem] sm:[--lw:10.5rem]"
+  : "[--lw:8.5rem] sm:[--lw:11rem]";
+/** Grid of label + bar. Rows stack (label, then a full-width bar) on phones: below 30rem for the
+ *  narrow variant, below 40rem for the full one, whose label column would leave the bars too short. */
+const rowGrid = narrow
+  ? "grid grid-cols-[var(--lw)_minmax(0,1fr)] gap-x-4 max-[30rem]:grid-cols-1 max-[30rem]:gap-y-1"
+  : "grid grid-cols-[var(--lw)_minmax(0,1fr)] gap-x-4 max-[40rem]:grid-cols-1 max-[40rem]:gap-y-1";
+/** Hidden while stacked (the label column and the gridlines over the bar column). */
+const hideStacked = narrow ? "max-[30rem]:hidden" : "max-[40rem]:hidden";
+---
+
+<div class:list={["not-prose text-foreground", lw, fill && "flex flex-col", cls]}>
+  {title && <p class="m-0 mb-3 text-sm font-medium">{title}</p>}
+  <div class:list={["relative", fill && "flex flex-1 flex-col"]}>
+    {
+      /* Gridlines and reference line, behind the bars, over the bar column only. */
+    }
+    <div
+      aria-hidden="true"
+      class:list={["pointer-events-none absolute inset-y-0 right-16", hideStacked]}
+      style="left: calc(var(--lw) + 1rem)"
+    >
+      {
+        ticks.map((t) => (
+          <span
+            class:list={[GRID, "absolute inset-y-0 w-px"]}
+            style={`left:${at(t.v)}`}
+          />
+        ))
+      }
+      {
+        refLine && (
+          <span
+            class="bg-foreground absolute inset-y-0 w-px"
+            style={`left:${at(refLine.v)}`}
+          />
+        )
+      }
+    </div>
+    {
+      refLine && (
+        <div
+          aria-hidden="true"
+          class={rowGrid}
+        >
+          <span class={hideStacked} />
+          <span class="relative mr-16 block h-6">
+            <span
+              class="bg-background text-foreground absolute top-0 -translate-x-1/2 px-1 text-xs leading-5 whitespace-nowrap tabular-nums"
+              style={`left:${at(refLine.v)}`}
+            >
+              {refLine.text}
+            </span>
+          </span>
+        </div>
+      )
+    }
+    <ul data-tip-group class:list={["relative m-0 list-none p-0", fill && "flex flex-1 flex-col"]}>
+      {
+        rows.map((row) => (
+          <li class:list={[rowGrid, "py-2", fill && "flex-1 content-center"]}>
+            <span class="text-sm leading-[1.3125rem]">
+              <span class="font-semibold">
+                {row.label}
+              </span>
+              {row.n && (
+                <>
+                  {" "}
+                  <span
+                    class:list={[
+                      "text-muted-foreground whitespace-nowrap tabular-nums",
+                      narrow && row.sub && "max-[30rem]:hidden",
+                    ]}
+                  >
+                    {row.n}
+                  </span>
+                </>
+              )}
+              {row.sub && (
+                <span class="text-muted-foreground block">
+                  {narrow && row.n && (
+                    <span class="hidden tabular-nums max-[30rem]:inline">
+                      {row.n} ·{" "}
+                    </span>
+                  )}
+                  {row.sub}
+                </span>
+              )}
+            </span>
+            <span
+              class="relative mr-16 block h-[1.3125rem] before:absolute before:inset-x-0 before:top-1/2 before:h-6 before:-translate-y-1/2"
+              data-tip={`${row.label}\n${row.text}${row.n ? ` · ${row.n}` : ""}${row.sub ? `\n${row.sub}` : ""}`}
+              tabindex="-1"
+              role="img"
+              aria-label={`${row.label}: ${row.text}`}
+            >
+              <span
+                aria-hidden="true"
+                class:list={[
+                  "absolute top-1/2 left-0 h-2.5 -translate-y-1/2",
+                  fill && "lg:h-3.5",
+                  row.tone === "target" ? "bg-gap-target" : row.strong ? "bg-foreground" : "bg-muted-foreground",
+                ]}
+                style={`width:max(1px, ${at(row.value)})`}
+              />
+              <span
+                class:list={[
+                  "absolute top-1/2 -translate-y-1/2 pl-2 text-sm whitespace-nowrap tabular-nums",
+                  row.strong
+                    ? "text-foreground font-semibold"
+                    : "text-foreground",
+                ]}
+                style={`left:${at(row.value)}`}
+              >
+                {row.text}
+              </span>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  <div aria-hidden="true" class={rowGrid}>
+    <span class={hideStacked}></span>
+    <span class:list={[AXIS_LINE, "relative mr-16 block h-5 border-t"]}>
+      {
+        ticks.map((t, i) => (
+          <span
+            class:list={[
+              AXIS_TICK, "absolute top-1",
+              i === 0
+                ? ""
+                : i === ticks.length - 1 && t.v >= max
+                  ? "-translate-x-full"
+                  : "-translate-x-1/2",
+            ]}
+            style={`left:${at(t.v)}`}
+          >
+            {t.text}
+          </span>
+        ))
+      }
+    </span>
+  </div>
+</div>
+
+<script>
+  import { initChartTips } from "../../lib/gap/charttip";
+  initChartTips();
+</script>

@@ -1,0 +1,180 @@
+---
+// RQ5: failsafes. The paper's three findings (no gyro-failsafe trigger; generic failsafes in 20.3%
+// of successful flights; off again after 2.1 s on average) sit in the caption, in one sentence. The
+// figure: a timeline with one row per successful attack that had a generic failsafe before target
+// entry (from the PX4 attack-flight corpus, a separate
+// 1,200-episode run replayed from its logs): the attack runs (one muted staircase), failsafes switch on and clear (ink), the UAV still enters
+// (magenta). Static SVG rendered at build time. The printed figures are the paper's
+// (§7.5); the row count (213 of 1,048 successful attacks) is the paper's appendix (claim C5) and
+// appears only in the collapsed detail's provenance line, apart from the 20.3%, whose context differs.
+import { NBSP, count, sec } from "../../lib/gap/format";
+import { CAPTION } from "../../lib/gap/ui";
+import { AXIS_LINE, AXIS_TICK, AXIS_TITLE, FIG_TITLE, KEY } from "./fig";
+import { r, readPublicJson } from "./data.server";
+
+interface Rq5 {
+  paper: {
+    gyro_failsafe_triggers: number;
+    generic_failsafe_pct: number;
+    mean_deactivation_s: number;
+  };
+  check: { reached: number; max_abs_computed_bias_radps: number };
+  episodes: { t_reach_s: number | null; segments: [number, number][] }[];
+}
+
+const d = readPublicJson<Rq5>("data/corpus/rq5-failsafe.json");
+// Successful attacks with a failsafe that switched on before the first entry (213 of 1,048).
+const rows = d.episodes
+  .filter(
+    (e): e is { t_reach_s: number; segments: [number, number][] } =>
+      e.t_reach_s !== null &&
+      e.segments.some((s) => s[0] < (e.t_reach_s as number)),
+  )
+  .map((e) => ({
+    reach: e.t_reach_s,
+    segs: e.segments.filter((s) => s[0] < e.t_reach_s),
+  }))
+  .sort((a, b) => a.reach - b.reach || a.segs[0][0] - b.segs[0][0]);
+const N = rows.length;
+// Axis end, s: the latest entry in this set (310.5 s) rounded up to 10 s, so every row's entry tick
+// is drawn; ticks every 60 s (six labels).
+const T = Math.ceil(Math.max(...rows.map((row) => row.reach)) / 10) * 10;
+const ticks = Array.from({ length: Math.floor(T / 60) + 1 }, (_, i) => i * 60);
+/** Raster height, px: about 360 for the 213 rows (1.7 px each). Strokes are in row units. */
+const H_PX = Math.min(360, N * 2);
+
+// "Attack running" as one filled staircase (t = 0 to each row's entry; rows are sorted by entry), so
+// no per-row bands or gaps stripe the chart. Failsafes and entry ticks stay per row.
+let base = "M0 0";
+let fs = "";
+let entry = "";
+rows.forEach((row, i) => {
+  const y = r(i + 0.5);
+  base += `H${r(row.reach)}V${i + 1}`;
+  for (const [a, b] of row.segs)
+    fs += `M${r(a)} ${y}H${r(Math.max(b, a + 0.4))}`;
+  entry += `M${r(row.reach)} ${y}h1.5`;
+});
+base += "H0Z";
+
+const mean = d.paper.mean_deactivation_s;
+const timelineLabel = `${N} successful attacks with a failsafe before target entry, one row each: most failsafes clear within a few seconds (${mean} s on average), and the attack still enters the 10 m cylinder.`;
+---
+
+<figure class="gap-stage not-prose my-8" aria-label="RQ5 results">
+  <p class:list={[FIG_TITLE, "mb-3"]}>
+    Failsafes did not stop the attack: the UAV still <span class={KEY.target}>reached the target</span>
+  </p>
+  <div class="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+    <div class="rounded-lg border border-border bg-muted/50 px-3.5 py-2.5">
+      <div class="text-xs text-muted-foreground">Gyro-bias failsafe</div>
+      <div class="mt-0.5 text-xl font-semibold tabular-nums text-foreground">0 triggers</div>
+    </div>
+    <div class="rounded-lg border border-border bg-muted/50 px-3.5 py-2.5">
+      <div class="text-xs text-muted-foreground">Generic failsafe</div>
+      <div class="mt-0.5 text-xl font-semibold tabular-nums text-foreground">{d.paper.generic_failsafe_pct}% of successful flights</div>
+    </div>
+    <div class="rounded-lg border border-border bg-muted/50 px-3.5 py-2.5">
+      <div class="text-xs text-muted-foreground">Cleared after</div>
+      <div class="mt-0.5 text-xl font-semibold tabular-nums text-foreground">{mean}{NBSP}s on average</div>
+    </div>
+  </div>
+  <p class="text-foreground m-0 mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" aria-hidden="true">
+    <span class="inline-flex items-center gap-2"><span class="bg-muted inline-block h-2.5 w-5"></span>Attack running</span>
+    <span class="inline-flex items-center gap-2"><span class="bg-foreground inline-block h-1 w-5"></span>Failsafe active</span>
+    <span class="inline-flex items-center gap-2"><span class="bg-gap-target inline-block h-2.5 w-1.5"></span>Target entry</span>
+    <span class="text-muted-foreground text-xs sm:ml-auto">one row per flight, sorted by entry time</span>
+  </p>
+  <div class="relative">
+    <svg class="block w-full" style={`height:${H_PX}px`} viewBox={`0 0 ${T} ${N}`} preserveAspectRatio="none" role="img" aria-label={timelineLabel}>
+      <path d={base} class="fill-muted"></path>
+      {ticks.map((t) => <line x1={t} x2={t} y1="0" y2={N} class="stroke-gap-rule" stroke-width="1" vector-effect="non-scaling-stroke" />)}
+      <path d={fs} class="stroke-foreground" stroke-width="1.15" fill="none"></path>
+      <path d={entry} class="stroke-gap-target" stroke-width="0.85" fill="none"></path>
+    </svg>
+    <div class="absolute inset-x-0 top-0" style={`height:${H_PX}px`} data-tip-group>
+      {rows.map((row, index) => {
+        const lines = [`Flight ${index + 1} of ${N}`];
+        for (const [start, end] of row.segs.slice(0, 3)) lines.push(`Failsafe on ${sec(start)} → off ${sec(end)}`);
+        if (row.segs.length > 3) lines.push(`+${row.segs.length - 3} more`);
+        lines.push(`Entered the target at ${sec(row.reach)}`);
+        return (
+          <div class="flight-row absolute inset-x-0" style={`top:${index * 100 / N}%;height:${100 / N}%`}
+            data-tip={lines.join("\n")} tabindex="-1" role="img" aria-label={lines.join(", ")} />
+        );
+      })}
+    </div>
+    <div class:list={[AXIS_LINE, "relative h-9 border-t"]} aria-hidden="true">
+      {
+        ticks.map((t, i) => (
+          <span
+            class:list={[
+              AXIS_TICK, "absolute top-1",
+              i === 0 ? "" : t >= T ? "-translate-x-full" : "-translate-x-1/2",
+            ]}
+            style={`left:${(t / T) * 100}%`}
+          >
+            {t}
+          </span>
+        ))
+      }
+      <span class:list={[AXIS_TITLE, "absolute right-0 bottom-0"]}>Time since attack start (s)</span>
+    </div>
+  </div>
+  <figcaption class={CAPTION}>
+    <ul class="gap-notes">
+      <li>Generic failsafes activated before target entry in {d.paper.generic_failsafe_pct}% of successful flights and cleared after {mean}{NBSP}s on average.</li>
+      <li>Each row shows a successful flight with a failsafe before entry ({count(N)} of {count(d.check.reached)} successes).</li>
+    </ul>
+  </figcaption>
+  <details class="mt-3 text-sm">
+    <summary class="text-foreground w-fit cursor-pointer py-1.5 font-medium">Generic failsafes observed and default PX4 actions</summary>
+    <div class="mt-2 overflow-x-auto rounded-lg border border-border">
+      <table class="w-full border-collapse text-left text-xs leading-normal">
+        <thead>
+          <tr class="border-b border-border bg-muted/50 text-foreground">
+            <th class="px-3 py-2 font-semibold">Failsafe category</th>
+            <th class="px-3 py-2 font-semibold">Trigger condition under GAP</th>
+            <th class="px-3 py-2 font-semibold">Default PX4 action &amp; outcome</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border">
+            <td class="px-3 py-2 font-medium text-foreground">Gyro-bias failsafe</td>
+            <td class="px-3 py-2">Estimated gyro bias exceeds 0.15 rad/s</td>
+            <td class="px-3 py-2">Never triggered (GAP bounded to ±0.06 rad/s per axis)</td>
+          </tr>
+          <tr class="border-b border-border">
+            <td class="px-3 py-2 font-medium text-foreground">EKF / GPS innovation failsafe</td>
+            <td class="px-3 py-2">Temporary GPS velocity or position innovation spike</td>
+            <td class="px-3 py-2">Hold / Descend fallback, cleared after 2.1 s on average as EKF absorbs drift</td>
+          </tr>
+          <tr>
+            <td class="px-3 py-2 font-medium text-foreground">Position / attitude loss flag</td>
+            <td class="px-3 py-2">Transient estimator reset during sustained roll</td>
+            <td class="px-3 py-2">Brief warning flag; autopilot resumes position control and enters target</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>
+
+<style>
+  .flight-row:focus-visible { outline: none; }
+  .flight-row:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    transform: translateY(-50%);
+    height: 6px;
+    outline: 1px solid var(--foreground);
+    outline-offset: 0;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { initChartTips } from "../../lib/gap/charttip";
+  initChartTips();
+</script>

@@ -1,0 +1,38 @@
+{
+ "video": {
+  "mp4": "media/clips/real-trial-4.mp4",
+  "webm": "media/clips/real-trial-4.webm",
+  "poster": "media/clips/real-trial-4.jpg",
+  "w": 720,
+  "h": 900,
+  "fps": 30,
+  "duration": 20.967
+ },
+ "episode": "real-s500-trial-004",
+ "map": "log_t = (video_t - video_t0) * speed + log_t0",
+ "video_t0": 3.0,
+ "log_t0": 0.0,
+ "speed": 1.0,
+ "cues": [
+  {
+   "video_t": 3.0,
+   "log_t": 0.0,
+   "label": "attack start"
+  },
+  {
+   "video_t": 17.93,
+   "log_t": 14.93,
+   "label": "target reached"
+  }
+ ],
+ "poster_t": 3.0,
+ "log_window": [
+  -3.0,
+  17.967
+ ],
+ "residual_s": 0.02,
+ "omitted_cues": [
+  "lift-off"
+ ],
+ "verified": "The lift-off climb (52.19 s) and the touch-down descent (52.22 s) in the same recording, 127 s apart, give the same offset within 0.03 s, so speed 1 holds and the chosen offset 52.20 s is within 0.02 s of both. A bearing and elevation fit during the attack gave 52.04 s but had no clear minimum (second-best minimum only 2.3 times higher, implausible focal length), so it was not used. A sync check (the clip beside the logged distance, ground speed, altitude and track, with a cursor at the mapped log time) was rendered, and its frames at the clip start, at each cue and mid-clip were viewed as a check for gross errors; the residual comes from the agreement between the fits."
+}

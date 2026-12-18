@@ -1,0 +1,123 @@
+---
+// Opening of a major section: a clear gap, a full-width
+// ink rule on the 72rem figure band, the section number as a large numeral (the name is in the
+// sticky nav, so it is not repeated here), the heading that states the section's point, and an
+// optional short intro (default slot, at most two sentences).
+//
+//   <SectionHead id="vulnerability" num="01" label="Vulnerability"
+//     title="The gyro drives the motors before fusion can correct it">
+//     One or two sentences.
+//   </SectionHead>
+//
+// Without `num` it renders the rule and heading only (Limitations). The `id` is the anchor the
+// chapter nav links to and observes.
+interface Props {
+  id: string;
+  /** Two-digit section number, "01".."05". Omit for unnumbered sections. */
+  num?: string;
+  /** Short section name (what the chapter nav says); read with the number by screen readers. */
+  label?: string;
+  /** The heading: a sentence that states the section's point. */
+  title: string;
+}
+const { id, num, label, title } = Astro.props;
+const hasIntro = Astro.slots.has("default");
+---
+
+<div id={id} class="gap-section-head not-prose" data-chapter-head>
+  <hr class="gap-section-rule" />
+  {
+    num && (
+      <p class="gap-section-num flex items-baseline gap-3">
+        <span>{num}</span>
+        {label && <span class="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</span>}
+      </p>
+    )
+  }
+  <h2 id={`${id}-title`} class="gap-section-title">{title}</h2>
+  {hasIntro && <div class="gap-section-intro"><slot /></div>}
+</div>
+
+<style>
+  /* A section break is the strongest pause on the page: a clear gap, an ink rule and a large
+     numeral, so it never reads like the hairlines inside a section. */
+  .gap-section-head {
+    margin-top: 3.75rem;
+    margin-bottom: 1.25rem;
+  }
+  /* The rule spans the 72rem band; the text stays in the reading column. */
+  .gap-section-rule {
+    --wide-edge: max(var(--figure-inline-margin), (100cqw - 72rem) / 2);
+    margin-inline: calc(var(--wide-edge) - var(--actual-inline-margin));
+    margin-block: 0;
+    border: 0;
+    border-top: 1px solid var(--foreground);
+  }
+  /* The number only; the section name is already in the sticky nav. */
+  .gap-section-num {
+    margin: 1.25rem 0 0;
+    font-size: var(--type-display);
+    line-height: 1;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+  }
+  .gap-section-title {
+    margin: 0.75rem 0 0;
+    font-size: 1.875rem;
+    line-height: 2.5rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--foreground);
+    text-wrap: balance;
+  }
+  .gap-section-num + .gap-section-title {
+    margin-top: 0.5rem;
+  }
+  /* Unnumbered (Limitations): the title sits where a number would, 20 under the rule, and the
+     first block follows --space-inner under it, like a prose heading. */
+  .gap-section-rule + .gap-section-title {
+    margin-top: 1.25rem;
+  }
+  .gap-section-head:not(:has(.gap-section-num, .gap-section-intro)) {
+    margin-bottom: var(--space-inner);
+  }
+  .gap-section-intro {
+    margin-top: 1rem;
+    font-size: 1.125rem;
+    line-height: 1.8125rem;
+    color: var(--tw-prose-body, var(--foreground));
+    text-align: justify;
+    text-wrap: pretty;
+  }
+  .gap-section-intro :global(p) {
+    margin: 0;
+  }
+  .gap-section-intro :global(p + p) {
+    margin-top: 0.75rem;
+  }
+  .gap-section-intro :global(a) {
+    color: var(--primary-accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    text-decoration-color: color-mix(in oklab, var(--primary-accent) 40%, transparent);
+  }
+  @media (max-width: 39.99rem) {
+    .gap-section-head {
+      margin-top: 4rem;
+    }
+    .gap-section-num {
+      font-size: var(--type-section);
+    }
+    .gap-section-title {
+      font-size: var(--type-title);
+      line-height: 2.125rem;
+    }
+    .gap-section-intro {
+      font-size: var(--type-body);
+      line-height: 1.6875rem;
+    }
+  }
+</style>

@@ -1,0 +1,138 @@
+/* BlindSpot: marks beyond the shared diagram vocabulary (../../explain/diagram.css). Semantic
+   tokens only, so light and dark follow the page theme. */
+.bs-runway {
+  display: none;
+}
+@media (min-width: 70rem) and (min-height: 41rem) and (prefers-reduced-motion: no-preference) {
+  .bs-track:not([data-static]) {
+    margin-block: var(--space-block);
+  }
+  .bs-track:not([data-static]) > .bs-pin {
+    margin-block: 0;
+    position: sticky;
+    top: var(--bs-pin-top, 4.25rem);
+    z-index: 1;
+    background: var(--background);
+  }
+  .bs-track:not([data-static]) > .bs-runway {
+    display: block;
+    height: 240svh;
+  }
+}
+
+.bs-svg {
+  width: 100%;
+  height: auto;
+  font-variant-numeric: tabular-nums;
+}
+.bs-strong {
+  font-weight: 600;
+}
+.bs-box[data-hl="1"] {
+  stroke-width: 2.5;
+}
+
+/* pulses: ink samples, orange once they carry the bias; grey GPS fixes; teal published estimate */
+.bs-pulse {
+  fill: var(--foreground);
+  stroke: var(--background);
+  stroke-width: 2;
+}
+.bs-pulse[data-biased="1"] {
+  fill: var(--gap-computed);
+}
+.bs-pulse-gps {
+  fill: var(--muted-foreground);
+  stroke: var(--background);
+  stroke-width: 1.5;
+}
+.bs-pulse-teal {
+  fill: var(--gap-estimate);
+  stroke: var(--background);
+  stroke-width: 2;
+}
+
+/* drone (true, physical state: ink) and its level ghost at the start position */
+.bs-ink {
+  fill: var(--gap-true);
+}
+.bs-leg {
+  fill: none;
+  stroke: var(--gap-true);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.bs-disc {
+  fill: color-mix(in oklab, var(--muted-foreground) 25%, transparent);
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}
+.bs-ghost,
+.bs-ghost-disc {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.bs-ghost-line {
+  fill: none;
+  stroke: var(--gap-rule);
+  stroke-width: 1;
+}
+
+/* chart */
+.bs-bias-line {
+  fill: none;
+  stroke: var(--gap-computed);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.bs-est-line {
+  fill: none;
+  stroke: var(--gap-estimate);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.bs-detect {
+  fill: var(--gap-estimate);
+  stroke: var(--background);
+  stroke-width: 2;
+}
+.bs-halo {
+  paint-order: stroke;
+  stroke: var(--background);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.bs-cursor {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 1;
+}
+
+/* step progress bars fill with the clock; no transition (they are a time readout) */
+.bs-prog {
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-pulse,
+  .bs-pulse-gps,
+  .bs-pulse-teal {
+    transition: none;
+  }
+}
+
+/* the attacker's bias on its way in: orange (computed), over a grey dashed (assumed) link */
+.bs-marker {
+  fill: var(--gap-computed);
+  stroke: var(--background);
+  stroke-width: 2;
+}
+
+/* step 1: the attacker's slot before any attack (solid, light; dashes mean assumed delivery only) */
+.bs-empty {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}

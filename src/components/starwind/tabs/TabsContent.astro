@@ -1,0 +1,35 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { tv } from "tailwind-variants";
+
+interface Props extends Omit<
+  HTMLAttributes<"div">,
+  "id" | "role" | "tabindex" | "hidden"
+> {
+  value: string;
+  /** Render shown in the HTML (before the tabs script runs), so the default panel never jumps in. */
+  active?: boolean;
+}
+
+export const tabsContent = tv({
+  // No margins of its own (and none stripped from its content): the panel's heading and figures keep
+  // the page's block spacing.
+  base: "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent focus-visible:outline-solid",
+});
+
+const { value, active = false, class: className, ...rest } = Astro.props;
+---
+
+<div
+  class={tabsContent({ class: className })}
+  data-slot="tabs-content"
+  data-tabs-content
+  data-value={value}
+  data-state={active ? "active" : "inactive"}
+  role="tabpanel"
+  tabindex="0"
+  hidden={!active}
+  {...rest}
+>
+  <slot />
+</div>

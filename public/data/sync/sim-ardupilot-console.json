@@ -1,0 +1,25 @@
+{
+ "video": {
+  "mp4": "media/clips/sim-ardupilot-console.mp4",
+  "webm": "media/clips/sim-ardupilot-console.webm",
+  "poster": "media/clips/sim-ardupilot-console.jpg",
+  "w": 720,
+  "h": 858,
+  "fps": 30,
+  "duration": 16.7
+ },
+ "episode": null,
+ "map": "log_t = (video_t - video_t0) * speed + log_t0",
+ "video_t0": null,
+ "log_t0": null,
+ "speed": null,
+ "cues": [
+  {
+   "video_t": 0.0,
+   "label": "first non-zero bias line on screen"
+  }
+ ],
+ "poster_t": 10.8,
+ "playback": "1x, the screen recording's own speed",
+ "verified": "No log mapping. This is the log column of the MAVProxy console of an ArduPilot SITL coaxcopter run (the window title bar, menu, status header and the map window beside it are cropped out; the clip starts after the boot banner): each 'External gyro bias set' line is one computed bias (b_x, b_y) applied through the emulated MAVLink channel (assumed delivery). The recorded run is not one of the logged episodes on the page (its first computed bias, -0.036 / +0.052 rad/s, differs from the page's ArduPilot coaxcopter episode), and the simulator ran faster than wall-clock time, so lines arrive several per second. The clip plays at the screen recording's own speed; the cue time was read from the frames (+-0.1 s). The console also prints EKF lane switch, EKF Failsafe and GPS Glitch lines, which need captions. Its control-invariants (CI) monitor status lines are not paper results: they are blanked before encoding. The crop is padded with 12 px of white on the left, so the text does not touch the frame edge; the highlight fills are turned grey (hue=s=0), so no green or red reads as a status colour on the page. The row cut by the top or bottom edge is blanked in every frame (console_mask.py), so the clip shows whole rows only."
+}

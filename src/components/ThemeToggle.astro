@@ -1,0 +1,74 @@
+---
+import { Icon } from "astro-icon/components";
+---
+
+<button
+  type="button"
+  id="theme-toggle"
+  class="theme-toggle not-prose border-border bg-background text-foreground hover:bg-muted absolute top-3 right-3 z-50 flex size-11 items-center justify-center rounded-full border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-accent"
+  aria-label="Switch color theme"
+>
+  <Icon name="ri:moon-line" class="size-5 dark:hidden" aria-hidden="true" />
+  <Icon name="ri:sun-line" class="hidden size-5 dark:block" aria-hidden="true" />
+  <!-- Visible name on hover and keyboard focus (a title attribute never shows on focus). Opens
+       below and leftward so it stays on screen at 375 px. Text kept in sync by label(). -->
+  <span class="theme-tip" aria-hidden="true">Switch color theme</span>
+</button>
+
+<style>
+  .theme-tip {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    padding: 0.25rem 0.5rem;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--background);
+    background: var(--foreground);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+  .theme-toggle:hover .theme-tip,
+  .theme-toggle:focus-visible .theme-tip {
+    opacity: 1;
+    visibility: visible;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theme-tip {
+      transition: none;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    var btn = document.getElementById("theme-toggle");
+    if (!btn) return;
+    var root = document.documentElement;
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    function effective() {
+      var t = root.getAttribute("data-theme");
+      if (t === "dark" || t === "light") return t;
+      return mq.matches ? "dark" : "light";
+    }
+    var tip = btn.querySelector(".theme-tip");
+    function label() {
+      var text = effective() === "dark" ? "Switch to light theme" : "Switch to dark theme";
+      btn.setAttribute("aria-label", text);
+      if (tip) tip.textContent = text;
+    }
+    btn.addEventListener("click", function () {
+      var next = effective() === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("gap-theme", next);
+      } catch (e) {}
+      label();
+    });
+    mq.addEventListener("change", label);
+    label();
+  })();
+</script>

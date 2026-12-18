@@ -1,0 +1,38 @@
+{
+ "video": {
+  "mp4": "media/clips/real-trial-1.mp4",
+  "webm": "media/clips/real-trial-1.webm",
+  "poster": "media/clips/real-trial-1.jpg",
+  "w": 720,
+  "h": 900,
+  "fps": 30,
+  "duration": 21.467
+ },
+ "episode": "real-x500-trial-001",
+ "map": "log_t = (video_t - video_t0) * speed + log_t0",
+ "video_t0": 3.0,
+ "log_t0": 0.0,
+ "speed": 1.0,
+ "cues": [
+  {
+   "video_t": 3.0,
+   "log_t": 0.0,
+   "label": "attack start"
+  },
+  {
+   "video_t": 18.59,
+   "log_t": 15.59,
+   "label": "target reached"
+  }
+ ],
+ "poster_t": 3.0,
+ "log_window": [
+  -3.0,
+  18.467
+ ],
+ "residual_s": 0.08,
+ "omitted_cues": [
+  "lift-off"
+ ],
+ "verified": "Three independent fits agree within 0.11 s: the lift-off climb in the same recording against the logged altitude (36.88 s), and the UAV's bearing and elevation in the image against the logged GPS track during the first 10 s of the attack (36.82 s) and over the last 9 s of the approach (36.78 s). The chosen offset is 36.80 s, so every fit is within 0.08 s of it. Lift-off is about 30 s before the attack, and the fits 30 s apart agree, so speed 1 holds over the clip. A sync check (the clip beside the logged distance, ground speed, altitude and track, with a cursor at the mapped log time) was rendered, and its frames at the clip start, at each cue and mid-clip were viewed as a check for gross errors; the residual comes from the agreement between the fits."
+}

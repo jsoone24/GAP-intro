@@ -1,0 +1,32 @@
+---
+// Section 04 implementation note. Visually subordinate:
+// a 1px rule, small muted text, no box. From 40rem the rule sits on the left and hangs in the gutter
+// (-17px = 1px rule + 16px padding) so the text starts on the reading column; on phones it is a top
+// rule, so the text starts on the 16px page edge like every other block. The delivery sentence is
+// not repeated here: its three copies are the 03 Design figure key, the console note and Limitations.
+import FigureIcon from "./FigureIcon";
+interface Props {
+  class?: string;
+}
+const { class: extra } = Astro.props;
+---
+
+<aside
+  class:list={[
+    "not-prose my-6 rounded-xl border border-border bg-muted/40 px-5 py-4",
+    extra,
+  ]}
+  aria-labelledby="impl-note-title"
+>
+  <p
+    id="impl-note-title"
+    class="text-foreground m-0 text-base leading-normal font-semibold"
+  >
+    How observations and injection are implemented
+  </p>
+  <ul class="mt-3 list-none space-y-2 pl-0 text-base leading-relaxed">
+    <li class="relative pl-7"><FigureIcon name="sim" size={18} className="absolute top-1 left-0 text-muted-foreground"/><strong>Simulation.</strong> The simulator provided the flight state.</li>
+    <li class="relative pl-7"><FigureIcon name="antenna" size={18} className="absolute top-1 left-0 text-muted-foreground"/><strong>Real flights.</strong> We received state via MAVLink telemetry from the UAV. We did not use a camera tracker.</li>
+    <li class="relative pl-7"><FigureIcon name="signal" size={18} className="absolute top-1 left-0 text-muted-foreground"/><strong>Sensor effect.</strong> A custom MAVLink message emulated the assumed interference in firmware. Physical delivery was outside the experiment.</li>
+  </ul>
+</aside>

@@ -1,0 +1,127 @@
+---
+// RQ6 slot: the real-flight player (video synced with the flight log) and the paper's Table 6.
+// Everything here runs at page-build time: it reads the clip sync files, index.json (entry_t, the
+// Table 6 time to print) and the seven flight files (for the faint background tracks), and checks
+// table6.ts against the data. The player island loads the selected flight file itself.
+import { readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import RealFlightPlayer from "./RealFlightPlayer";
+import RealFlightTable from "./RealFlightTable.astro";
+import { CLIP_TEXT, EPISODE_ID, TABLE6 } from "./table6";
+import type { ClipInfo, TrialInfo } from "./types";
+import { TABLE6_MEAN } from "./table6";
+import { FOCUS } from "../../lib/gap/ui";
+import { FIG_TITLE, KEY } from "../eval/fig";
+
+interface Props {
+  /** Trial shown first (1 to 7). */
+  initial?: number;
+}
+const { initial = 1 } = Astro.props;
+
+const DATA = join(process.cwd(), "public", "data");
+const read = (p: string) => JSON.parse(readFileSync(join(DATA, p), "utf8"));
+const base = (import.meta.env.BASE_URL ?? "/").replace(/\/?$/, "/");
+
+const index = read("flight/index.json").episodes as Array<{ id: string; entry_t?: number | null }>;
+const corpus = read("corpus/rq6-real-flights.json").trials as Array<{
+  trial: number;
+  paper: { init_dist_m: number; time_to_target_s: number; traj_len_m: number };
+}>;
+
+function loadClip(trial: number): ClipInfo | null {
+  let s;
+  try {
+    s = read(`sync/real-trial-${trial}.json`);
+  } catch {
+    return null;
+  }
+  // The browser plays the first source it supports. The MP4 (H.264) keeps more fine detail at these
+  // sizes, so it goes first unless the WebM saves at least 15% (trial 2's WebM is only 5% smaller and
+  // visibly softer on the bare branches).
+  const size = (p: string) => statSync(join(process.cwd(), "public", p)).size;
+  const webm = { src: base + s.video.webm, type: "video/webm" };
+  const mp4 = { src: base + s.video.mp4, type: "video/mp4" };
+  const sources = size(s.video.webm) <= 0.85 * size(s.video.mp4) ? [webm, mp4] : [mp4, webm];
+  const text = CLIP_TEXT[trial];
+  return {
+    mp4: base + s.video.mp4,
+    webm: base + s.video.webm,
+    sources,
+    poster: base + s.video.poster,
+    w: s.video.w,
+    h: s.video.h,
+    duration: s.video.duration,
+    video_t0: s.video_t0,
+    poster_t: s.poster_t ?? s.video_t0,
+    log_window: s.log_window,
+    residual_s: s.residual_s,
+    align: text?.align ?? 0.1,
+    offFrame: text?.offFrame ?? null,
+  };
+}
+
+/** True when the log's last bias command is zero on both axes (sent after entry; trials 2 to 7). */
+function zeroAfterEntry(id: string): boolean {
+  const steps: [number, number, number][] = read(`flight/${id}.json`).bias_steps;
+  const last = steps[steps.length - 1];
+  return !!last && last[1] === 0 && last[2] === 0;
+}
+
+/** x/y from attack start to the target entry event, every 0.2 s, rounded to 0.1 m. */
+function backgroundTrack(id: string): [number, number][] {
+  const ep = read(`flight/${id}.json`);
+  const t: number[] = ep.t;
+  const entry = ep.events.find((e: { type: string }) => e.type === "target_reached")?.t ?? t[t.length - 1];
+  const at = (q: number): [number, number] => {
+    let i = t.findIndex((v) => v >= q);
+    if (i <= 0) i = Math.max(i, 1);
+    const f = (q - t[i - 1]) / (t[i] - t[i - 1] || 1);
+    const lerp = (a: number[]) => a[i - 1] + (a[i] - a[i - 1]) * Math.min(Math.max(f, 0), 1);
+    return [Math.round(lerp(ep.true.x) * 10) / 10, Math.round(lerp(ep.true.y) * 10) / 10];
+  };
+  const out: [number, number][] = [];
+  for (let q = 0; q < entry; q += 0.2) out.push(at(q));
+  out.push(at(entry));
+  return out;
+}
+
+
+
+const trials: TrialInfo[] = TABLE6.map((row) => {
+  const id = EPISODE_ID[row.trial];
+  const entryT = index.find((e) => e.id === id)?.entry_t;
+  const paper = corpus.find((c) => c.trial === row.trial)?.paper;
+  if (entryT == null || !paper) throw new Error(`RQ6: no index or corpus entry for trial ${row.trial}`);
+  if (entryT !== row.time || paper.time_to_target_s !== row.time || paper.init_dist_m !== row.initDist || paper.traj_len_m !== row.pathLen)
+    throw new Error(`RQ6: table6.ts disagrees with the data for trial ${row.trial}`);
+  const text = CLIP_TEXT[row.trial];
+  return {
+    trial: row.trial,
+    episode: id,
+    table6: row,
+    entryT,
+    plotEntry: read(`flight/${id}.json`).meta.entry.t,
+    clip: loadClip(row.trial),
+    track: backgroundTrack(id),
+    zeroAfterEntry: zeroAfterEntry(id),
+    describe: text.describe,
+    note: text.note,
+  };
+});
+---
+
+<div class="gap-wide not-prose mt-6">
+  <p class={FIG_TITLE}>
+    In every trial the policy steered the UAV into the <span class={KEY.target}>10&nbsp;m target</span>
+  </p>
+</div>
+<RealFlightPlayer client:visible trials={trials} initial={initial} />
+<div class="gap-wide not-prose mb-10">
+  <details class="mt-3">
+    <summary class:list={["text-foreground cursor-pointer py-3 text-sm", FOCUS]}>
+      All seven trials: 7 of 7 reached the target, in {TABLE6_MEAN.time.toFixed(1)}&nbsp;s on average over a {TABLE6_MEAN.pathLen.toFixed(1)}&nbsp;m path
+    </summary>
+    <RealFlightTable />
+  </details>
+</div>

@@ -1,0 +1,43 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { tv } from "tailwind-variants";
+import { TAB_BTN } from "@/lib/gap/ui";
+
+interface Props extends Omit<HTMLAttributes<"button">, "type" | "id" | "role"> {
+  value: string;
+  /** Render selected in the HTML (before the tabs script runs). */
+  active?: boolean;
+  /** Skip the underline-tab base classes (the caller styles the trigger itself). */
+  unstyled?: boolean;
+}
+
+// The page's one tab style: underline tabs (TAB_BTN from lib/gap/ui.ts). The starwind handler sets
+// aria-selected="true" on the active tab, which TAB_BTN keys on (2px ink underline + semibold), and
+// the global 2px primary-accent focus ring applies. Narrower padding below `sm` so RQ1-RQ6 fit
+// on one row at 375 px.
+export const tabsTrigger = tv({
+  base: [
+    TAB_BTN.replace("px-4", "px-2.5 sm:px-4"),
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,border-color,text-decoration-color,transform] duration-(--motion-fast) ease-(--motion-ease) active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    "disabled:pointer-events-none disabled:opacity-50",
+  ],
+});
+
+const { value, active = false, unstyled = false, class: className, ...rest } = Astro.props;
+---
+
+<button
+  class={unstyled ? className : tabsTrigger({ class: className })}
+  data-slot="tabs-trigger"
+  data-tabs-trigger
+  data-value={value}
+  data-state={active ? "active" : "inactive"}
+  role="tab"
+  aria-selected={active ? "true" : "false"}
+  tabindex={active ? 0 : -1}
+  type="button"
+  {...rest}
+>
+  <slot />
+</button>

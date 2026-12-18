@@ -1,0 +1,28 @@
+---
+// Set by the deployment workflow. A local build needs no analytics configuration.
+const id = process.env.GA_MEASUREMENT_ID?.trim();
+if (id && !/^G-[A-Z0-9]+$/.test(id)) throw new Error("Invalid GA4 measurement ID");
+const canonical = Astro.site && new URL(import.meta.env.BASE_URL, Astro.site).href;
+---
+{import.meta.env.PROD && canonical && id && (
+  <script is:inline define:vars={{ id, canonical }}>
+    // Never count local previews, embedded players or automated test visits.
+    if (window === window.top && location.origin + location.pathname === canonical &&
+        !navigator.webdriver && !navigator.globalPrivacyControl && navigator.doNotTrack !== "1") {
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      gtag("js", new Date());
+      gtag("config", id, {
+        page_location: canonical,
+        page_referrer: document.referrer ? new URL(document.referrer).origin : "",
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+      });
+      const script = document.createElement("script");
+      script.async = true;
+      script.referrerPolicy = "origin";
+      script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+      document.head.append(script);
+    }
+  </script>
+)}

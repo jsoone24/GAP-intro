@@ -1,0 +1,84 @@
+---
+// Header cover: a 12 s loop of a real tethered flight (trial 4, phone camera, no faces or text),
+// cut with a 1 s cross-fade so the loop has no seam. Muted, inline, decorative (aria-hidden).
+// - Reduced motion: the poster only; the video never starts.
+// - Plays only while the header is on screen and the tab is visible (saves CPU for the figures).
+// - 1280 px by default; 1920 px from 1600 px wide screens.
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+const hasAv1 = (width: number) => existsSync(join(process.cwd(), "public/media/hero", `hero-flight-${width}.av1.mp4`));
+const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + "/";
+const dir = `${base}media/hero/`;
+---
+
+<video
+  class="gap-hero-video"
+  muted
+  loop
+  playsinline
+  preload="metadata"
+  poster={`${dir}hero-flight-poster-1280.webp`}
+  aria-hidden="true"
+  tabindex="-1"
+  disablepictureinpicture
+  disableRemotePlayback
+  data-hero-video
+>
+  {hasAv1(1920) && (
+    <source src={`${dir}hero-flight-1920.av1.mp4`} type={'video/mp4; codecs="av01.0.08M.08"'} media="(min-width: 1600px)" />
+  )}
+  <source src={`${dir}hero-flight-1920.mp4`} type="video/mp4" media="(min-width: 1600px)" />
+  {hasAv1(1280) && (
+    <source src={`${dir}hero-flight-1280.av1.mp4`} type={'video/mp4; codecs="av01.0.05M.08"'} />
+  )}
+  <source src={`${dir}hero-flight-1280.webm`} type="video/webm" />
+  <source src={`${dir}hero-flight-1280.mp4`} type="video/mp4" />
+</video>
+<script is:inline define:vars={{ wide: `${dir}hero-flight-poster.jpg` }}>
+  // From 1600 px the 1920 px source plays, so the poster is the full-size frame too (set before
+  // first paint; the 1280 px WebP preload in the page head is limited to narrower screens).
+  if (matchMedia("(min-width: 1600px)").matches) {
+    var hv = document.querySelector("[data-hero-video]");
+    if (hv) hv.poster = wide;
+  }
+</script>
+
+<script>
+  const v = document.querySelector<HTMLVideoElement>("[data-hero-video]");
+  if (v) {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    let onScreen = true;
+    v.playbackRate = .75;
+    const control = document.querySelector<HTMLButtonElement>("[data-cover-toggle]");
+    let paused = reduce.matches;
+    const sync = () => {
+      if (control) {
+        control.setAttribute("aria-label",paused?"Play background video":"Pause background video");
+        control.textContent=paused?"▶":"Ⅱ";
+      }
+      if (paused || document.hidden || !onScreen) v.pause();
+      else v.play().catch(() => {});
+    };
+    new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+      sync();
+    }).observe(v);
+    document.addEventListener("visibilitychange", sync);
+    control?.addEventListener("click",()=>{ paused=!paused; sync(); });
+    reduce.addEventListener("change", ()=>{ paused=reduce.matches; sync(); });
+    sync();
+  }
+</script>
+
+<style>
+  .gap-hero-video {
+    object-position: 50% 40%;
+    transform: translateX(12%) scale(1.28);
+    transform-origin: center center;
+  }
+  @media (max-width: 640px) {
+    .gap-hero-video {
+      transform: translateX(8%) scale(1.18);
+    }
+  }
+</style>

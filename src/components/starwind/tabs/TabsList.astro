@@ -1,0 +1,27 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { tv } from "tailwind-variants";
+import { TAB_LIST } from "@/lib/gap/ui";
+
+interface Props extends Omit<HTMLAttributes<"div">, "role"> {
+  /** Skip the underline-row base classes (the caller styles the list itself). */
+  unstyled?: boolean;
+}
+
+export const tabsList = tv({
+  // Underline tab row (TAB_LIST): one hairline under the full width, tabs from the left edge.
+  base: TAB_LIST,
+});
+
+const { class: className, unstyled = false, ...rest } = Astro.props;
+---
+
+<div
+  class={unstyled ? className : tabsList({ class: className })}
+  data-slot="tabs-list"
+  data-tabs-list
+  role="tablist"
+  {...rest}
+>
+  <slot />
+</div>

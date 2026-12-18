@@ -1,0 +1,230 @@
+/* DesignFlow diagram. Colours are the semantic tokens only. */
+.df {
+  overflow: visible;
+  font-size: var(--type-label);
+  /* Text colour of the inactive panel: 5.0:1 on the page in light, 5.4:1 in dark (4.8:1 on card). */
+  --df-dim: #6e6e76;
+}
+:where([data-theme="dark"]) .df {
+  --df-dim: #84848c;
+}
+@media (prefers-color-scheme: dark) {
+  :where([data-theme="device"]) .df {
+    --df-dim: #84848c;
+  }
+}
+.df text {
+  font-family: inherit;
+}
+.df .df-frame {
+  fill: none;
+  stroke: var(--gap-rule);
+  stroke-width: 1;
+}
+.df .df-head-t {
+  --ink: var(--muted-foreground);
+  fill: var(--ink);
+  font-size: var(--type-label);
+  font-weight: 600;
+}
+.df .df-box {
+  fill: var(--background);
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}
+.df .df-box.df-actor {
+  stroke: var(--foreground);
+  stroke-width: 2;
+}
+.df .df-box.df-hl {
+  fill: var(--muted);
+  stroke: var(--foreground);
+  stroke-width: 2;
+}
+.df .df-slot {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}
+/* The slot keeps a readable solid hairline while its panel is faded (never dashed: dashes mean
+   assumed delivery). */
+.df [data-fade] g rect.df-slot {
+  opacity: max(0.6, var(--df-a, 1));
+}
+.df .df-t {
+  --ink: var(--foreground);
+  fill: var(--ink);
+  font-weight: 500;
+}
+.df .df-s {
+  --ink: var(--muted-foreground);
+  fill: var(--ink);
+  font-size: var(--type-label);
+}
+.df .df-lab {
+  --ink: var(--muted-foreground);
+  fill: var(--ink);
+  font-size: var(--type-label);
+}
+.df .df-lab-bias {
+  --ink: var(--foreground);
+  fill: var(--ink);
+}
+.df .df-lab-assumed {
+  font-size: var(--type-label);
+}
+.df .df-note {
+  fill: var(--foreground);
+  font-size: var(--type-label);
+  font-weight: 500;
+}
+.df .df-link {
+  fill: none;
+  stroke-width: 1.25;
+}
+.df .df-link.df-data {
+  stroke: var(--foreground);
+}
+.df .df-link.df-bias {
+  stroke: var(--gap-computed);
+  stroke-width: 2;
+}
+.df .df-link.df-assumed {
+  stroke: var(--gap-assumed);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.df .df-link.df-hl {
+  stroke-width: 3;
+}
+.df .df-head-data {
+  fill: var(--foreground);
+}
+.df .df-head-bias {
+  fill: var(--gap-computed);
+}
+.df .df-head-assumed {
+  fill: var(--gap-assumed);
+}
+.df .df-tok-data {
+  fill: var(--foreground);
+}
+.df .df-tok-bias {
+  fill: var(--gap-computed);
+}
+.df .df-tok-assumed {
+  fill: var(--background);
+  stroke: var(--gap-assumed);
+  stroke-width: 1.5;
+}
+.df .df-target {
+  fill: color-mix(in oklab, var(--gap-target) 10%, transparent);
+  stroke: var(--gap-target);
+  stroke-width: 1.5;
+}
+.df .df-target-lab {
+  --ink: var(--gap-target);
+  fill: var(--ink);
+  font-size: var(--type-label);
+}
+.df .df-trail {
+  fill: none;
+  stroke: var(--gap-true);
+  stroke-width: 1.25;
+  opacity: 0.45;
+}
+/* UAV glyph: top-down quad X with a nose on the heading. */
+.df .df-arm {
+  stroke: var(--gap-true);
+  stroke-width: 1;
+}
+.df .df-rotor {
+  fill: color-mix(in oklab, var(--gap-true) 14%, var(--background));
+  stroke: var(--gap-true);
+  stroke-width: 1;
+}
+.df .df-body,
+.df .df-nose {
+  fill: var(--gap-true);
+}
+.df .df-tick {
+  stroke: var(--gap-true);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.df .df-track {
+  fill: var(--muted);
+}
+.df .df-bar {
+  fill: var(--gap-computed);
+}
+.df .df-zero {
+  stroke: var(--foreground);
+  stroke-width: 1;
+}
+.df .df-pick {
+  cursor: pointer;
+}
+.df .df-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+.df .df-ghost {
+  fill: none;
+  stroke: var(--gap-true);
+  stroke-width: 1;
+  opacity: 0.16;
+}
+.df .df-box.df-actor.df-hl {
+  fill: var(--background);
+  stroke-width: 3;
+}
+
+/* Inactive panel (set from the clock): strokes and fills fade by --df-a; text keeps full opacity
+   and greys toward --df-dim by --df-k, so its labels stay readable. */
+.df [data-fade] :is(rect, path, circle, line):not(.df-trail, .df-ghost) {
+  opacity: var(--df-a, 1);
+}
+.df [data-fade] .df-trail {
+  opacity: calc(0.45 * var(--df-a, 1));
+}
+.df [data-fade] .df-ghost {
+  opacity: calc(0.16 * var(--df-a, 1));
+}
+.df [data-fade] text,
+.df text[data-fade] {
+  fill: color-mix(in oklab, var(--ink, var(--foreground)) calc(var(--df-k, 1) * 100%), var(--df-dim));
+}
+
+.df .df-frame {fill:color-mix(in srgb,var(--gap-believed) 4%,var(--background))}
+.df .df-frame:nth-of-type(2){fill:color-mix(in srgb,var(--gap-computed) 5%,var(--background))}
+.df .df-head-t {font-size:var(--type-note);font-weight:650}
+.df .df-t {font-size:var(--type-note);font-weight:600}
+.df .df-box.df-actor {fill:color-mix(in srgb,var(--gap-believed) 10%,var(--background));stroke:var(--gap-believed)}
+.df .df-slot {stroke:var(--gap-believed);stroke-width:1.5}
+
+/* Keep both environments legible while the active subject changes. */
+.df .df-box,.df .df-link {transition:stroke .18s,fill .18s,stroke-width .18s}
+.df .df-box.df-hl,.df .df-box.df-actor.df-hl {
+  stroke:var(--gap-believed); stroke-width:3;
+  fill:color-mix(in srgb,var(--gap-believed) 12%,var(--background));
+}
+.df .df-link.df-data.df-hl {stroke:var(--gap-believed)}
+.df .df-tok:not(.df-tok-assumed) {stroke:var(--background);stroke-width:1.5}
+.df .df-tok-data {fill:var(--gap-believed)}
+.df .df-head-t {--ink:var(--foreground)}
+.df [data-fade] .df-hl {opacity:1}
+@media (prefers-reduced-motion:reduce){.df .df-box,.df .df-link {transition:none}}
+
+/* Loss is a training signal. State remains visible while the learner updates both networks. */
+.df .df-link.df-loss {stroke:var(--gap-policy);stroke-width:1.75}
+.df .df-head-loss,.df .df-tok-loss {fill:var(--gap-policy)}
+.df .df-loss-label {--ink:var(--gap-policy);fill:var(--ink);font-weight:600}
+.df .df-link.df-loss.df-hl {stroke-width:3}
+.df[data-stage="3"] .df-loss-label {font-weight:700}
+
+.df .df-role {color:var(--foreground)}
+.df .df-hl + g .df-role,.df .df-actor + g .df-role {color:var(--gap-believed)}

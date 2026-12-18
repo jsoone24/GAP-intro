@@ -1,0 +1,90 @@
+{
+ "name": "zurich",
+ "frame": "Target-relative ENU metres, the same x/y as the flight episodes: x east, y north of the target, north up. Heights are metres relative to the simulator's flat ground (jMAVSim flies over a plane at its home altitude; episode 'alt' is measured from that plane).",
+ "extent_m": {
+  "xmin": -768.0,
+  "xmax": 768.0,
+  "ymin": -768.0,
+  "ymax": 768.0
+ },
+ "ground_alt_offset_m": -7.17,
+ "layers": {
+  "aerial": {
+   "light": "aerial.webp"
+  },
+  "aerial_inset": {
+   "light": "aerial-inset.webp",
+   "extent_m": {
+    "xmin": -256.0,
+    "xmax": 256.0,
+    "ymin": -256.0,
+    "ymax": 256.0
+   },
+   "note": "Sharper aerial over the target and the 220 m spawn ring; same frame, smaller extent."
+  },
+  "map": {
+   "light": "map-light.webp",
+   "dark": "map-dark.webp"
+  },
+  "relief": "relief-light.webp",
+  "relief_dark": "relief-dark.webp"
+ },
+ "textures": {
+  "aerial.webp": {
+   "px": 2048,
+   "m_per_px": 0.75,
+   "bytes": 582364
+  },
+  "aerial-inset.webp": {
+   "px": 2048,
+   "m_per_px": 0.25,
+   "bytes": 567536
+  },
+  "map-light.webp": {
+   "px": 4096,
+   "m_per_px": 0.375,
+   "bytes": 545824
+  },
+  "map-dark.webp": {
+   "px": 4096,
+   "m_per_px": 0.375,
+   "bytes": 523528
+  },
+  "relief-light.webp": {
+   "px": 2048,
+   "m_per_px": 0.75,
+   "bytes": 82024
+  },
+  "relief-dark.webp": {
+   "px": 2048,
+   "m_per_px": 0.75,
+   "bytes": 73396
+  }
+ },
+ "texture_layout": "Square WebP, row 0 = north edge, column 0 = west edge; the image edges lie on the extent edges (standard UV mapping: u = (x - xmin) / width, v = (y - ymin) / height).",
+ "height": {
+  "file": "height.bin",
+  "width": 257,
+  "height": 257,
+  "min_m": -51.53,
+  "max_m": 122.78,
+  "encoding": "float32",
+  "layout": "Float32 little-endian, row-major, row 0 = north (ymax), column 0 = west (xmin), vertex-registered: sample (i, j) sits at x = xmin + i * (xmax - xmin) / (width - 1), y = ymax - j * (ymax - ymin) / (height - 1). Metres relative to the simulator ground; the sample at the target equals ground_alt_offset_m.",
+  "spacing_m": 6.0,
+  "content": "Bare-earth terrain (swissALTI3D): buildings and trees are not included."
+ },
+ "attribution": {
+  "swisstopo": "©swisstopo",
+  "osm": "© OpenStreetMap contributors"
+ },
+ "sources": {
+  "aerial": "SWISSIMAGE 10 cm (swisstopo), latest sheets, area-averaged and reprojected from LV95",
+  "relief_height": "swissALTI3D 0.5 m (swisstopo), reprojected from LV95 / LHN95",
+  "map": "OpenStreetMap data via the Overpass API, drawn in the page's own style",
+  "swisstopo_applies_to": "aerial, aerial_inset, relief, relief_dark, height (any 3-D terrain)",
+  "osm_applies_to": "map (light and dark); a map draped on the 3-D terrain needs both credits",
+  "swisstopo_terms": "Opendata BY: open use, source must be given; https://www.swisstopo.admin.ch/ogd-conditions",
+  "osm_license": "ODbL 1.0, https://www.openstreetmap.org/copyright"
+ },
+ "simulated_only": "For simulated (PX4 SITL + jMAVSim) episodes only. Real flights get no basemap."
+}

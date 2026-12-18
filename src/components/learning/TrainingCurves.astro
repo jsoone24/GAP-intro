@@ -1,0 +1,260 @@
+---
+// Mean episode return per training iteration of GAP, with the two curriculum stages (section 04,
+// section 8.1 "Training curve"). Data: public/data/corpus/training-curves.json (RLlib logs:
+// episode_return_mean, RLlib's mean over the last 100 completed episodes, averaged per 60
+// iterations), read at build time. The curve is an SVG stretched to the plot box (non-scaling
+// strokes); every label is HTML positioned in percent, so text keeps its size at any width.
+// Only the mean return is plotted: no success rate was logged during training.
+//
+// Colour: the curve in ink, the stage switch as a light neutral hatch (iterations 10,001-10,400
+// were not logged; a hatch, so it is not read as the grey kept for the assumed delivery), the
+// checkpoint used in the paper in magenta.
+// Motion: none. The curve is drawn whole (the arena figure beside it already animates).
+//
+// Props: `embedded` drops the outer margins (inside LearningArena's two-column band). Embedded, from
+// 64rem the figure takes LearningArena's six shared rows (subgrid): title in row 1; the drawing (axis
+// title, stage labels, plot) in rows 2-3, its x axis on the arena drawing's bottom edge and the tick
+// labels hanging below it into rows 4-5; the caption in row 6, level with the arena's caption.
+import { buildCurves, type TrainingCurvesRaw } from "./data";
+import { num, thousands } from "./fmt";
+import { AXIS_LINE, AXIS_TICK, AXIS_TITLE } from "../eval/fig";
+import raw from "../../../public/data/corpus/training-curves.json";
+
+interface Props {
+  embedded?: boolean;
+}
+const { embedded = false } = Astro.props;
+
+const d = buildCurves(raw as unknown as TrainingCurvesRaw);
+const XMAX = 17500;
+const YMIN = -30;
+const YMAX = 45;
+const yTicks = [-20, 0, 20, 40];
+const xTicks = [0, 5000, 10000, 15000];
+const px = (it: number) => (100 * it) / XMAX;
+const py = (v: number) => (100 * (YMAX - v)) / (YMAX - YMIN);
+const pts = (p: Array<[number, number]>) =>
+  p.map(([it, v]) => `${it},${(YMAX - v).toFixed(2)}`).join(" ");
+const [s1, s2] = d.stages;
+const first = s1.pts[0][1];
+const s1End = s1.pts.slice(-8).reduce((a, p) => a + p[1], 0) / 8;
+const s2End = s2.pts.slice(-8).reduce((a, p) => a + p[1], 0) / 8;
+// Return at the checkpoint: the logged point nearest to it.
+const ck = s2.pts.reduce((b, p) =>
+  Math.abs(p[0] - d.checkpoint) < Math.abs(b[0] - d.checkpoint) ? p : b,
+);
+const logged = d.stages.flatMap((stage) => stage.pts.map(([iteration, value]) => [iteration, Number(value.toFixed(2))]));
+const aria = `Line chart of the mean episode return per training iteration. In stage 1, with a 20 m spherical target, the return rises from about ${num(first, 0)} to about ${num(s1End, 0)} over ${thousands(s1.last)} iterations. Iterations ${thousands(d.gap[0])} to ${thousands(d.gap[1])} were not logged. In stage 2, with the 10 m cylinder, it stays near ${num(s2End, 0)} up to the policy used in the paper, at iteration ${thousands(d.checkpoint)}.`;
+---
+
+<figure
+  class:list={[
+    "not-prose min-w-0",
+    embedded ? "m-0 lg:row-span-6 lg:grid lg:grid-rows-subgrid" : "my-10",
+  ]}
+  aria-labelledby="curve-title"
+  data-train-curve
+>
+  <p
+    id="curve-title"
+    class="text-foreground m-0 mb-4 text-lg leading-[1.5625rem] font-semibold text-balance sm:text-xl sm:leading-7"
+  >
+    Reward climbs in stage&nbsp;1, then holds on the smaller stage&#8209;2
+    target
+  </p>
+  <div
+    class:list={[
+      "relative h-60 sm:h-88",
+      embedded
+        ? "lg:row-span-2 lg:grid lg:h-auto lg:grid-rows-subgrid"
+        : "lg:h-[26rem]",
+    ]}
+    role="group"
+    aria-label={aria}
+  >
+    <!-- Embedded from 64rem: the axis title sits in the legend row, and the plot in the drawing row,
+         12 under its top like the arena map, so both drawings start on one line; the x axis is the
+         row's bottom edge and the tick labels hang 48 below it (above the caption). -->
+    <span
+      class:list={[
+        AXIS_TITLE, "absolute top-0 left-0",
+        embedded && "lg:static lg:self-start",
+      ]}>Mean episode return</span
+    >
+    <div class:list={[embedded && "lg:relative lg:row-start-2 lg:mt-3 lg:mb-0"]}>
+    <!-- plot box: left margin for y ticks, bottom for x ticks, top for the axis title and stage labels -->
+    <div
+      data-pts={JSON.stringify(logged)}
+      data-y-max={YMAX}
+      data-stage-end={s1.last}
+      class:list={[
+        "absolute top-[4.25rem] right-4 bottom-12 left-9 sm:left-10",
+        embedded && "lg:top-10",
+      ]}
+    >
+      {
+        yTicks.map((v) => (
+          <div class="absolute right-0 left-0" style={`top:${py(v)}%`}>
+            <div
+              class={
+                v === 0
+                  ? "border-muted-foreground/60 border-t"
+                  : `${AXIS_LINE} border-t`
+              }
+            />
+            <span class:list={[AXIS_TICK, "absolute -left-2 -translate-x-full -translate-y-1/2"]}>
+              {num(v, 0)}
+            </span>
+          </div>
+        ))
+      }
+      <!-- stage switch: the unlogged iterations as a light hatch, reaching up to the stage labels -->
+      <div
+        class:list={["absolute top-[-2.75rem] bottom-0", embedded && "lg:top-[-2.25rem]"]}
+        style={`left:${px(d.gap[0])}%; width:max(4px, ${px(d.gap[1] - d.gap[0] + 1)}%)`}
+        data-tip={`Not logged\nIterations ${thousands(d.gap[0])}–${thousands(d.gap[1])}`}
+      >
+        <svg class="h-full w-full" aria-hidden="true">
+          <pattern id="curve-hatch" width="7" height="7" patternUnits="userSpaceOnUse">
+            <path d="M-1 8L8 -1" stroke="var(--foreground)" opacity="0.22" />
+          </pattern>
+          <rect width="100%" height="100%" fill="url(#curve-hatch)" />
+        </svg>
+      </div>
+      <p
+        class:list={[
+          "text-foreground absolute top-[-2.75rem] left-0 m-0 pr-2 text-sm leading-tight",
+          embedded && "lg:top-[-2.25rem]",
+        ]}
+        style={`width:${px(s1.last)}%`}
+      >
+        Stage 1<span class="text-muted-foreground">, 20&nbsp;m sphere</span><br
+        /><span class="text-muted-foreground">from scratch</span>
+      </p>
+      <p
+        class:list={[
+          "text-foreground absolute top-[-2.75rem] right-0 m-0 pl-2 text-sm leading-tight",
+          embedded && "lg:top-[-2.25rem]",
+        ]}
+        style={`left:${px(d.gap[1] + 1)}%`}
+      >
+        Stage 2<span class="text-muted-foreground hidden sm:inline"
+          >, 10&nbsp;m cylinder</span
+        ><br /><span class="text-muted-foreground sm:hidden"
+          >10&nbsp;m cylinder</span
+        ><span class="text-muted-foreground hidden sm:inline"
+          >from stage-1 weights</span
+        >
+      </p>
+      <!-- curve -->
+      <div class="pointer-events-none absolute inset-0">
+        <svg
+          class="absolute inset-0 h-full w-full overflow-visible"
+          viewBox={`0 0 ${XMAX} ${YMAX - YMIN}`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {
+            d.stages.map((st) => (
+              <polyline
+                points={pts(st.pts)}
+                fill="none"
+                style="stroke: var(--gap-true)"
+                stroke-width="2"
+                stroke-linejoin="round"
+                vector-effect="non-scaling-stroke"
+              />
+            ))
+          }
+        </svg>
+      </div>
+      <!-- the policy used in the paper -->
+      <div>
+        <div
+          class="border-gap-target absolute top-0 bottom-0 border-l"
+          style={`left:${px(d.checkpoint)}%`}
+        >
+        </div>
+        <span
+          class="absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center"
+          tabindex="0"
+          role="img"
+          aria-label="Policy used in the paper"
+          data-tip={`Policy used in the paper\nIteration ${thousands(d.checkpoint)} · mean return ${num(ck[1], 1)}`}
+          style={`left:${px(d.checkpoint)}%; top:${py(ck[1])}%`}>
+          <span class="border-background bg-gap-target box-content size-2.5 rounded-full border-2"></span>
+        </span>
+        <span
+          class="text-foreground absolute bottom-1 -translate-x-full pr-3 text-right text-xs leading-tight whitespace-nowrap"
+          style={`left:${px(d.checkpoint)}%`}
+        >
+          Policy used<br />in the paper
+        </span>
+      </div>
+      <span data-curve-hover hidden aria-hidden="true" class="pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground"></span>
+      {
+        xTicks.map((it) => (
+          <span
+            class:list={[AXIS_TICK, "absolute top-full mt-1", it !== 0 && "-translate-x-1/2"]}
+            style={`left:${px(it)}%`}
+          >
+            {it === 0 ? "0" : `${it / 1000}k`}
+          </span>
+        ))
+      }
+      <span
+        class:list={[AXIS_TITLE, "absolute -bottom-11 left-1/2 -translate-x-1/2 whitespace-nowrap"]}
+      >
+        Training iteration
+      </span>
+    </div>
+    </div>
+  </div>
+  <figcaption
+    class:list={[
+      "mt-2 max-w-[68ch]",
+      embedded && "lg:row-start-5 lg:mt-2 lg:self-start",
+    ]}
+  >
+    <ul class="gap-notes">
+      <li>Each stage ended above 80% success.</li>
+      <li>Stage 1 took about 10,000 iterations. Stage 2 took fewer than 6,000.</li>
+      <li>RLlib averages 100 episodes. Shading marks missing iterations {thousands(d.gap[0])}–{thousands(d.gap[1])}.</li>
+    </ul>
+  </figcaption>
+</figure>
+
+<script>
+  import { hideTip, initChartTips, showTip } from "../../lib/gap/charttip";
+  import { num, thousands } from "./fmt";
+
+  initChartTips();
+  document.querySelectorAll<HTMLElement>("[data-train-curve] [data-pts]").forEach((plot) => {
+    const points: [number, number][] = JSON.parse(plot.dataset.pts!);
+    const stageEnd = Number(plot.dataset.stageEnd);
+    const dot = plot.querySelector<HTMLElement>("[data-curve-hover]")!;
+    const view = plot.querySelector<SVGSVGElement>("svg[viewBox]")!.viewBox.baseVal;
+    const clear = () => { dot.hidden = true; };
+    document.addEventListener("gap-tip-hide", clear);
+    const inspectPoint = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-tip]")) return clear();
+      const bounds = plot.getBoundingClientRect();
+      const { clientX, clientY } = event;
+      if (clientX < bounds.left || clientX > bounds.right || clientY < bounds.top || clientY > bounds.bottom) return hideTip();
+      const target = (clientX - bounds.left) / bounds.width * view.width;
+      const [iteration, value] = points.reduce((best, point) =>
+        Math.abs(point[0] - target) < Math.abs(best[0] - target) ? point : best);
+      dot.style.left = `${100 * iteration / view.width}%`;
+      dot.style.top = `${100 * (Number(plot.dataset.yMax) - value) / view.height}%`;
+      dot.hidden = false;
+      showTip(`Iteration ${thousands(iteration)}\nMean episode return ${num(value, 1)}\nStage ${iteration <= stageEnd ? 1 : 2}`,
+        { x: clientX, y: clientY });
+    };
+    plot.addEventListener("pointermove", inspectPoint);
+    plot.addEventListener("pointerdown", inspectPoint);
+    plot.addEventListener("pointerleave", (event) => {
+      if (event.pointerType !== "touch") hideTip();
+    });
+    plot.addEventListener("pointercancel", hideTip);
+  });
+</script>

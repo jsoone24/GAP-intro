@@ -1,0 +1,11 @@
+---
+// Markdown tables (mapped from `table` in index.astro). The wrapper is wider than the text column
+// but capped at 72rem (same bleed pattern as the hero player); on narrow screens it reaches the
+// viewport edges and the table scrolls horizontally with a sticky first column.
+---
+
+<div class="gap-table" role="region" aria-label="Table" tabindex="0">
+  <table>
+    <slot />
+  </table>
+</div>

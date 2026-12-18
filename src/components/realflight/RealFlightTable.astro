@@ -1,0 +1,146 @@
+---
+// RQ6: the paper's Table 6 as a static table (renders without JavaScript). Values from table6.ts,
+// which RealFlights.astro checks against the data files. Sits in a disclosure under the player.
+// Below 64rem the headers shorten (full names in <abbr title>) so all seven columns fit at 768 px;
+// below 48rem the airframe column hides and units drop to a second header line.
+import { TABLE6 } from "./table6";
+
+const f1 = (v: number) => v.toFixed(1);
+const range = ([a, b]: [number, number]) => `${f1(a)}–${f1(b)}`;
+const cols = [
+  { full: "Start distance", short: "Start", unit: "m" },
+  { full: "Time to target", short: "Time", unit: "s" },
+  { full: "Path length", short: "Path", unit: "m" },
+  { full: "Wind", short: "Wind", unit: "m/s" },
+  { full: "Gusts", short: "Gust", unit: "m/s" },
+];
+---
+
+<div class="gap-table rf-table" role="region" aria-labelledby="rf-table-caption" tabindex="0">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Trial</th>
+        <th scope="col" class="airframe">Airframe</th>
+        {
+          cols.map((c) => (
+            <th scope="col" class="num">
+              <span class="full">{c.full}</span>
+              <span class="short">
+                {c.short === c.full ? c.short : <abbr title={c.full}>{c.short}</abbr>}
+              </span>{" "}
+              <span class="unit">({c.unit})</span>
+            </th>
+          ))
+        }
+      </tr>
+    </thead>
+    <tbody>
+      {
+        TABLE6.map((r) => (
+          <tr>
+            <th scope="row">{r.trial}</th>
+            <td class="airframe">{r.airframe}</td>
+            <td class="num">{f1(r.initDist)}</td>
+            <td class="num">{f1(r.time)}</td>
+            <td class="num">{f1(r.pathLen)}</td>
+            <td class="num">{range(r.wind)}</td>
+            <td class="num">{range(r.gusts)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+<ul class="gap-notes">
+  <li id="rf-table-caption">We flew the Holybro X500 in the first trial and the S500 in the other six.</li>
+  <li>Average wind speeds ranged from 1.7 to 4.4&nbsp;m/s.</li>
+  <li>Of 72 intervals between bias commands, 63 (87.5%) averaged 1.087&nbsp;s. The other 9 were longer due to missed commands.</li>
+</ul>
+
+<style>
+  .rf-table {
+    /* Placed inside the player's .gap-wide block (RealFlights.astro): no edge of its own. */
+    margin-inline: 0;
+    margin-block: 0.5rem 0;
+  }
+  /* Left-aligned with the player above it; as wide as its columns need. */
+  /* Data-table look, as Table 1 in the preliminary figure: 14px tabular figures, hairline rows,
+     medium muted headers (not the prose table style). */
+  .rf-table > table {
+    min-width: 0;
+    width: auto;
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    border-collapse: collapse;
+  }
+  .rf-table :is(th, td) {
+    vertical-align: baseline;
+    white-space: nowrap;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--gap-rule);
+    color: var(--foreground);
+  }
+  .rf-table tbody tr:last-child :is(th, td) {
+    border-bottom: 1px solid var(--gap-rule);
+  }
+  .rf-table th {
+    text-align: left;
+  }
+  .rf-table thead th {
+    vertical-align: bottom;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    border-bottom: 1px solid var(--gap-rule);
+  }
+  .rf-table tbody th {
+    font-weight: 400;
+  }
+  .rf-table :is(th, td):first-child {
+    padding-left: 0;
+  }
+  .rf-table .num,
+  .rf-table th.num {
+    text-align: right;
+  }
+  .rf-table .short {
+    display: none;
+  }
+  .rf-table abbr {
+    text-decoration: none;
+    cursor: help;
+  }
+  @media (max-width: 63.99rem) {
+    .rf-table .full {
+      display: none;
+    }
+    .rf-table .short {
+      display: inline;
+    }
+  }
+  @media (max-width: 47.99rem) {
+    .rf-table > table {
+      min-width: 0;
+    }
+    .rf-table :is(th, td),
+    .rf-table :is(th, td):not(:first-child) {
+      min-width: 0;
+      padding: 0.5rem 0.375rem;
+    }
+    .rf-table :is(th, td):first-child {
+      max-width: none;
+      padding-left: 0;
+      box-shadow: none;
+    }
+    .rf-table .full,
+    .rf-table .airframe {
+      display: none;
+    }
+    .rf-table .short,
+    .rf-table .unit {
+      display: block;
+    }
+  }
+</style>

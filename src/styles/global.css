@@ -1,0 +1,753 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@import "tw-animate-css";
+@plugin "@tailwindcss/forms";
+
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  &:where([data-theme="device"], [data-theme="device"] *) {
+    @media (prefers-color-scheme: dark) {
+      @slot;
+    }
+  }
+}
+
+.expressive-code {
+  width: 100%;
+}
+
+html {
+  /* Enables container query units (e.g., 100cqw) for layout calculations in main. */
+  container-type: inline-size;
+}
+
+:root {
+  --maximum-text-width: 72rem;
+  --minimum-inline-margin: 1.5rem;
+  /* Figures, tables and section rules sit 1rem from the viewport edge on phones; text too (below). */
+  --figure-inline-margin: 1rem;
+  --actual-inline-margin: max(
+    var(--minimum-inline-margin),
+    (100cqw - var(--maximum-text-width)) / 2
+  );
+  --actual-text-width: calc(100cqw - 2 * var(--actual-inline-margin));
+  /* Spacing scale: one value per relation. */
+  --space-section: 3.75rem; /* before a section rule */
+  --space-backmatter: 3rem; /* before a back-matter h2; after the last block */
+  --space-block: 1.75rem; /* text/figure -> text/figure, before an RQ heading */
+  --space-gutter: 3rem; /* two-column gutter (stacked: 2rem) */
+  --space-inner: 1rem; /* heading -> intro, title -> first row, controls -> drawing, tabs -> panel */
+  --space-caption: 0.75rem; /* last figure element -> caption, legend -> drawing */
+  --space-label: 0.5rem; /* number -> heading, label -> object */
+  --space-tight: 0.25rem; /* caption -> source */
+  --motion-fast: 120ms;   /* hover / press colour, small state changes */
+  --motion-base: 150ms;   /* control state changes, number tweens */
+  --motion-slow: 240ms;   /* panel cross-fades (view transitions) */
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+}
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(gap-panel) { animation-duration: var(--motion-slow); animation-timing-function: var(--motion-ease); }
+::view-transition-old(gap-panel), ::view-transition-new(gap-panel) {
+  animation-duration: var(--motion-slow); animation-timing-function: var(--motion-ease);
+  height: 100%; object-fit: none; object-position: 50% 0; }
+/* Phones: the reading column, the figure band and the console all start 16px from the edge. */
+@media (max-width: 39.99rem) {
+  :root {
+    --minimum-inline-margin: 1rem;
+    --space-section: 4rem;
+    --space-gutter: 2rem;
+  }
+}
+
+main {
+  margin-inline: var(--actual-inline-margin);
+}
+
+.full-bleed {
+  margin-inline: calc(var(--actual-inline-margin) * -1);
+}
+
+/* The one wide figure width (72rem), centred on the same axis as the 50rem reading column. Every
+   wide block (figures via <Wide>, tables via .gap-table) uses this edge. The flight console alone
+   may use .gap-console (88rem). */
+.gap-wide {
+  --wide-edge: max(var(--figure-inline-margin), (100cqw - 72rem) / 2);
+  margin-inline: calc(var(--wide-edge) - var(--actual-inline-margin));
+}
+
+/* The flight console only: up to 88rem, centred on the same axis, same edge logic as .gap-wide. */
+.gap-console {
+  --console-edge: max(var(--figure-inline-margin), (100cqw - 88rem) / 2);
+  margin-inline: calc(var(--console-edge) - var(--actual-inline-margin));
+}
+
+/* Bibliography. Layered (not bare) so Tailwind utilities, which live in the `utilities` layer,
+   override it without needing `!`. */
+@layer components {
+  .gap-stage {
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--card);
+    padding: 1.25rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .gap-cite-tip {
+    position: fixed;
+    z-index: 70;
+    left: 0;
+    top: 0;
+    max-width: min(24rem, calc(100vw - 1.5rem));
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    font-size: var(--type-label);
+    line-height: 1.4;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+  .gap-cite-tip[data-open] {
+    opacity: 1;
+  }
+  a[href^="#bib-"],
+  [data-cite] {
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 3px;
+    color: var(--primary-accent);
+  }
+  a[href^="#bib-"]:hover,
+  [data-cite]:hover {
+    color: var(--primary-accent-hover);
+    text-decoration-style: solid;
+  }
+  @media (min-width: 40rem) {
+    .gap-stage {
+      padding: 1.5rem;
+    }
+  }
+  .gap-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    padding: 0.125rem 0.625rem;
+    font-size: var(--type-label);
+    line-height: 1.25rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .csl-entry {
+    margin-block: 1.5rem;
+    text-indent: -2rem;
+    margin-left: 2rem;
+  }
+}
+
+/* Tables (components/Table.astro). The wrapper sits at most 72rem wide (the full-bleed pattern of
+   the hero player) and reaches 1rem from the viewport edges on narrow screens; wide tables scroll
+   sideways with the first column pinned. Layered so utilities still win. */
+@layer components {
+  .gap-table {
+    --table-edge: max(1rem, (100cqw - 72rem) / 2);
+    margin-inline: calc(var(--table-edge) - var(--actual-inline-margin));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    margin-block: 1.5rem;
+    outline-offset: 2px;
+  }
+  .gap-table:focus-visible {
+    outline: 2px solid var(--primary-accent);
+  }
+  .gap-table > table {
+    margin-block: 0;
+    margin-inline: auto;
+    width: auto;
+    min-width: 100%;
+    max-width: none;
+    font-size: var(--type-label);
+    line-height: 1.45;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .gap-table :is(th, td) {
+    padding: 0.625rem 0.875rem;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+  }
+  .gap-table thead th {
+    vertical-align: bottom;
+    font-weight: 600;
+    color: var(--foreground);
+    border-bottom: 1.5px solid var(--outline);
+  }
+  .gap-table tbody tr:last-child :is(th, td) {
+    border-bottom: 0;
+  }
+  .gap-table :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--background);
+  }
+  @media (max-width: 47.99rem) {
+    .gap-table > table {
+      font-size: var(--type-label);
+      min-width: 34rem;
+    }
+    .gap-table :is(th, td) {
+      padding: 0.5rem 0.625rem;
+    }
+    .gap-table :is(th, td):first-child {
+      min-width: 6.5rem;
+      max-width: 9rem;
+      padding-left: 0.25rem;
+      box-shadow: 1px 0 0 var(--border);
+    }
+    .gap-table :is(th, td):not(:first-child) {
+      min-width: 8rem;
+    }
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-accent: var(--primary-accent);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-accent: var(--secondary-accent);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-error: var(--error);
+  --color-error-foreground: var(--error-foreground);
+  --color-border: var(--border);
+  --color-control-border: var(--control-border);
+  --color-input: var(--input);
+  --color-outline: var(--outline);
+
+  --radius-xs: calc(var(--radius) - 0.375rem);
+  --radius-sm: calc(var(--radius) - 0.25rem);
+  --radius-md: calc(var(--radius) - 0.125rem);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+  --radius-2xl: calc(var(--radius) + 0.5rem);
+  --radius-3xl: calc(var(--radius) + 1rem);
+}
+
+:root {
+  --background: #f4f6f9;
+  --foreground: var(--color-zinc-950);
+  --card: #ffffff;
+  --card-foreground: var(--color-zinc-950);
+  --popover: #ffffff;
+  --popover-foreground: var(--color-zinc-950);
+  --primary: #a61955;
+  --primary-foreground: var(--color-zinc-50);
+  --primary-accent: #a61955;
+  /* Link hover: the accent pushed toward ink (light) or toward white (dark). */
+  --primary-accent-hover: #7d1340;
+  --secondary: var(--color-fuchsia-700);
+  --secondary-foreground: var(--color-zinc-50);
+  --secondary-accent: var(--color-fuchsia-700);
+  --muted: #eaeff5;
+  --muted-foreground: var(--color-zinc-600);
+  --accent: #eaeff5;
+  --accent-foreground: var(--color-zinc-900);
+  --info: var(--color-sky-300);
+  --info-foreground: var(--color-sky-950);
+  --success: var(--color-green-300);
+  --success-foreground: var(--color-green-950);
+  --warning: var(--color-amber-300);
+  --warning-foreground: var(--color-amber-950);
+  --error: var(--color-red-700);
+  --error-foreground: var(--color-zinc-50);
+  --border: #d5dce6;
+  /* Outline of segmented controls and buttons: at least 3:1 against the page in both themes. */
+  --control-border: var(--color-zinc-500);
+  --input: var(--color-zinc-200);
+  --outline: var(--color-zinc-400);
+  --radius: 0.625rem;
+
+  /* Semantic data colours. Use only these for data marks.
+     computed: bias the policy computes; estimate: EKF gyro-bias estimate (the autopilot's belief);
+     true: simulator truth / actual; believed: attitude or position the autopilot believes;
+     assumed: the assumed delivery link (always dashed); target: target region and key events. */
+  --gap-computed: #b25500; /* 5.0:1 on white: AA for the orange words in figure titles */
+  --gap-estimate: #17687a;
+  --gap-true: var(--foreground);
+  --gap-believed: #0284c7;
+  --gap-assumed: var(--muted-foreground);
+  --gap-target: #a61955;
+  --gap-rule: var(--color-zinc-300);
+  /* Code block (BibTeX) background: light enough that every github-light token reaches 4.5:1. */
+  --gap-code-bg: var(--color-zinc-100);
+  /* Accelerometer: the comparison sensor in the preliminary study, and nothing else. */
+  --gap-accel: #64748b;
+  /* Old names, kept so earlier components still render. New code uses the names above. */
+  --gap-injected: var(--gap-computed);
+  --gap-policy: var(--gap-estimate);
+}
+
+/* Dark tokens, written once. The `dark` custom variant (top of this file) expands this to
+   [data-theme="dark"] and to [data-theme="device"] under prefers-color-scheme: dark. Same
+   specificity as the light :root block, so it must stay after it. */
+:root {
+  @variant dark {
+    --background: var(--color-zinc-950);
+    --foreground: var(--color-zinc-50);
+    --card: var(--color-zinc-900);
+    --card-foreground: var(--color-zinc-50);
+    --popover: var(--color-zinc-800);
+    --popover-foreground: var(--color-zinc-50);
+    --primary: #a61955;
+    --primary-foreground: var(--color-zinc-50);
+    --primary-accent: #ec6aa0;
+    --primary-accent-hover: #f4a0c4;
+    --secondary: var(--color-fuchsia-700);
+    --secondary-foreground: var(--color-zinc-50);
+    --secondary-accent: var(--color-fuchsia-400);
+    --muted: var(--color-zinc-800);
+    --muted-foreground: var(--color-zinc-400);
+    --accent: var(--color-zinc-700);
+    --accent-foreground: var(--color-zinc-100);
+    --info: var(--color-sky-300);
+    --info-foreground: var(--color-sky-950);
+    --success: var(--color-green-300);
+    --success-foreground: var(--color-green-950);
+    --warning: var(--color-amber-300);
+    --warning-foreground: var(--color-amber-950);
+    --error: var(--color-red-800);
+    --error-foreground: var(--color-zinc-50);
+    --border: --alpha(var(--color-zinc-50) / 10%);
+    --control-border: var(--color-zinc-500);
+    --input: --alpha(var(--color-zinc-50) / 15%);
+    --outline: var(--color-zinc-500);
+
+    --gap-computed: #f08a3c;
+    --gap-estimate: #5bc0d4;
+    --gap-believed: #38bdf8;
+    --gap-target: #ec6aa0;
+    --gap-accel: #94a3b8;
+    --gap-rule: var(--color-zinc-700);
+    --gap-code-bg: var(--color-zinc-800);
+  }
+}
+
+/* Native controls, scrollbars and form widgets follow the chosen theme. */
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-outline/50 wrap-break-word;
+  }
+  button {
+    @apply cursor-pointer;
+  }
+}
+
+@theme inline {
+  --color-gap-computed: var(--gap-computed);
+  --color-gap-estimate: var(--gap-estimate);
+  --color-gap-true: var(--gap-true);
+  --color-gap-believed: var(--gap-believed);
+  --color-gap-assumed: var(--gap-assumed);
+  --color-gap-target: var(--gap-target);
+  --color-gap-injected: var(--gap-injected);
+  --color-gap-policy: var(--gap-policy);
+  --color-gap-rule: var(--gap-rule);
+  --color-gap-accel: var(--gap-accel);
+  --color-primary-accent-hover: var(--primary-accent-hover);
+}
+
+/* Subscripts (b_x, b_y) never fall below the 12px floor of DESIGN §2; base layer, so utilities still win. */
+@layer base {
+  sub {
+    font-size: max(0.75em, 12px);
+  }
+}
+
+/* Keyboard focus: one visible, theme-aware ring for links and buttons that have no ring of their
+   own. Base layer, so component utilities (focus-visible:outline-*) still win. */
+@layer base {
+  a:focus-visible,
+  button:focus-visible,
+  [role="tab"]:focus-visible,
+  summary:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  video:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* BibTeX block (expressive-code). Its stylesheet is unlayered, loads after this file and reverts every element inside
+   it to browser defaults, so the brand focus ring and the 40px minimum target are restated here, unlayered and one
+   step more specific. The copy button keeps expressive-code's own show-on-hover behaviour. */
+.expressive-code .frame .copy button {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.expressive-code .frame .copy button::after {
+  margin: 0.8rem; /* keeps the icon at its original ~18px inside the larger target */
+}
+.expressive-code .frame :is(pre, button):focus-visible {
+  outline: 2px solid var(--primary-accent);
+  outline-offset: 2px;
+}
+.expressive-code .frame pre:focus-visible {
+  outline-offset: -2px;
+}
+main .expressive-code figure.frame {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+main .expressive-code figure.frame pre {
+  border-radius: inherit;
+  border: 0;
+  background: var(--card);
+}
+
+/* Typography. Headings 400/500/600 only: prose h1-h3 at 600 (the template's 800/700 made every h2
+   heavier than the title). The page title in the template header keeps the template's 500. Balanced headings, no orphan last words in running text. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  figcaption {
+    text-wrap: pretty;
+  }
+}
+.prose :where(h1, h2, h3):not(:where(.not-prose, .not-prose *, header *)) {
+  font-weight: 600;
+}
+/* Bold runs use the heading weight too, so 700 never appears (outside .prose the UA default is bolder). */
+:where(strong, b) {
+  font-weight: 600;
+}
+/* Reading measure: about 68 characters at 1.6 line height inside the 50rem column. Centred text,
+   tables and wide islands keep their own width. */
+.prose :where(p, li):not(:where(.not-prose, .not-prose *, .gap-table *, .gap-wide *, .gap-console *, footer *)) {
+  line-height: 1.6;
+}
+.prose :where(p):not(:where(.not-prose, .not-prose *, .gap-table *, .gap-wide *, .gap-console *, footer *, .text-center, .text-center *)) {
+  text-align: justify;
+}
+.prose .gap-abstract p {
+  text-align: justify;
+}
+/* Lists take the measure on the list box, indent included, so list text ends where paragraphs end
+   (on li it would start 28px in and run 28px past them). */
+/* Limitations: body-size bullets that wrap like running text (no balanced short lines); the list
+   sits --space-inner under the heading and its bullets hang in a 1em indent. */
+.prose #limitations + ul {
+  margin-top: var(--space-inner);
+  padding-left: 1em;
+  list-style-position: outside;
+}
+.prose #limitations + ul > li {
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}
+@media (max-width: 39.99rem) {
+  .prose #limitations + ul > li {
+    font-size: var(--type-body);
+  }
+}
+/* The TL;DR sits under the explainer video (its figure keeps --space-block below it), 32px above the abstract. */
+.prose .gap-tldr {
+  margin-top: 0;
+  margin-bottom: 2rem;
+  text-align: justify;
+}
+.prose figcaption.text-center:not(:where(.not-prose *)) {
+  margin-inline: auto;
+}
+
+/* Selection and native control tint follow the brand, not browser blue. */
+::selection {
+  background-color: color-mix(in oklab, var(--primary-accent) 22%, transparent);
+  color: var(--foreground);
+}
+:root {
+  accent-color: var(--foreground);
+}
+
+/* Raster figures (paper PNGs via <Picture>) are drawn on white. In dark mode keep them as a slightly
+   dimmed white card with a hairline border instead of a glaring slab. */
+main figure picture img {
+  @variant dark {
+    background-color: #fff;
+    filter: brightness(0.9);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+}
+
+/* Skip link: off-screen until focused. */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 60;
+  transform: translateY(-200%);
+  padding: 0.5rem 0.875rem;
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--foreground);
+  font-size: 1rem;
+  text-decoration: none;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* Type scale. Body 18/29 at desktop comes from prose-lg plus the 1.6 line
+   height above; phones drop to 17/27. Section headings (h2) 30/40 -> 26/34, research-question
+   headings (h3) 24/32 -> 21/28. Captions 14/21. Changing measurements use tabular numerals. */
+.prose :where(h2):not(:where(.not-prose, .not-prose *)) {
+  font-size: 1.875rem;
+  line-height: 2.5rem;
+}
+.prose :where(h3):not(:where(.not-prose, .not-prose *)) {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  margin-top: var(--space-block);
+}
+/* Back matter (BibTeX, References): plain prose h2s, 64px below the last block. */
+.prose :where(h2):not(:where(.not-prose, .not-prose *)) {
+  margin-top: var(--space-backmatter);
+}
+/* Heading -> first block: --space-inner at every width (the typography plugin's em-based bottom
+   margins gave 32 under h2 and 14 under the 21px phone h3). */
+.prose :where(h2, h3):not(:where(.not-prose, .not-prose *)) {
+  margin-bottom: var(--space-inner);
+}
+.prose :where(figcaption):not(:where(.not-prose, .not-prose *)) {
+  font-size: var(--type-label);
+  line-height: 1.3125rem;
+}
+@media (max-width: 39.99rem) {
+  body.prose {
+    font-size: var(--type-body);
+  }
+  .prose :where(p, li):not(:where(.not-prose, .not-prose *, .gap-table *, .gap-wide *, .gap-console *, footer *)) {
+    line-height: 1.5882; /* 27px at 17px */
+  }
+  .prose :where(h2):not(:where(.not-prose, .not-prose *)) {
+    font-size: 1.5rem;
+    line-height: 2.125rem;
+  }
+  .prose :where(h3):not(:where(.not-prose, .not-prose *)) {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+}
+
+/* In-page anchors land below the sticky chapter nav (52px desktop, 48px phone). */
+html {
+  scroll-padding-top: 4.25rem;
+}
+
+/* Chart tooltip (src/lib/gap/charttip.ts) */
+.gap-tip {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: min(18rem, 100% - 16px);
+  padding: 6px 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--type-label);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+.gap-tip[data-open] { opacity: 1; }
+.gap-tip .gap-tip-head { font-weight: 500; display: block; }
+.gap-tip .gap-tip-body { color: var(--muted-foreground); display: block; }
+/* In the base layer so component utilities (cursor-pointer, focus offsets) still win. */
+@layer base {
+  [data-tip] { cursor: default; }
+  [data-tip]:focus-visible { outline: 2px solid var(--primary-accent); outline-offset: 2px; }
+}
+
+/* Reading scale. Keep the cover's responsive display size separate. */
+:root {
+  --type-label: .875rem;
+  --type-note: 1rem;
+  --type-body: 1.125rem;
+  --type-lead: 1.25rem;
+  --type-title: 1.5rem;
+  --type-section: 1.875rem;
+  --type-display: 3rem;
+  --text-xs: var(--type-label);
+  --text-sm: var(--type-note);
+  --text-base: var(--type-note);
+  --text-lg: var(--type-body);
+  --text-xl: var(--type-lead);
+  --text-2xl: var(--type-title);
+  --text-3xl: var(--type-section);
+}
+.gap-stage :is(p,li,span,button):is(.text-xs,.text-sm) {line-height:1.4}
+.gap-stage svg .text-sm {font-size:var(--type-label)}
+.gap-stage figcaption {line-height:1.5}
+#refs, .study-limits {
+  background: var(--card);
+  color: var(--card-foreground);
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: .75rem;
+  border: 1px solid var(--border);
+  font-size: var(--type-note);
+  line-height: 1.6;
+}
+#refs .csl-entry {display:grid;grid-template-columns:2em 1fr;align-items:baseline;gap:0;margin:0 0 .9em}
+#refs .csl-entry:last-child {margin-bottom:0}
+#refs .csl-right-inline,#refs .csl-left-margin {margin:0;padding:0;float:none;color:inherit}
+.study-limits :is(li,strong),#refs :is(i,em,span){color:inherit}
+.study-limits a, #refs a, .study-limits li::marker {color:var(--primary-accent)}
+.study-limits a:hover, #refs a:hover {color:var(--primary-accent-hover)}
+.study-limits ul{margin:0;padding-left:1.3em}
+.study-limits li{margin:.5em 0;text-align:left}
+
+.expressive-code {--ec-codeFontSize: var(--type-label)}
+.gap-stage .xd text {font-size:var(--type-label)}
+.gap-stage .xd .xd-title {font-size:var(--type-note)}
+.gap-stage .xd-loop .xd-title {font-size:var(--type-label)}
+.gap-stage .xd-pulse {filter:drop-shadow(0 0 3px var(--gap-computed))}
+
+#hy-panel-v2, #hy-panel-v3 { --gap-estimate:#1875ca; --gap-accel:#e77115 }
+#hy-panel-v2 .stroke-gap-estimate,#hy-panel-v3 .stroke-gap-estimate{stroke:#1875ca}
+#hy-panel-v2 .stroke-gap-accel,#hy-panel-v3 .stroke-gap-accel{stroke:#e77115}
+
+.gap-stage .gap-notes, .gap-notes {list-style:disc;margin:.65rem 0 0;padding-left:1.25rem;color:var(--muted-foreground);font-size:var(--type-note);line-height:1.48}
+.gap-notes li+li{margin-top:.25rem}
+.gap-notes li::marker {color:var(--primary-accent)}
+.xd-loop .xd-line {stroke-width:1.8}
+.xd-loop .xd-pulse {stroke:var(--background);stroke-width:1.25}
+
+.prose .threat-summary {background:var(--card);color:var(--foreground)}
+.prose .threat-summary h3 {margin:0 0 1rem}
+.prose .threat-summary h4 {margin:1.25rem 0 .5rem}
+.prose .threat-summary ul {margin-block:.375rem 0}
+.prose .threat-summary li {margin-block:.4rem}
+.prose .threat-summary li::marker {color:var(--primary-accent)}
+@media(max-width:40rem){
+  .prose .threat-summary li {font-size:var(--type-note);line-height:1.5}
+  .prose .threat-summary ul {padding-left:1.125rem}
+
+}
+
+/* The phone reading column shares its gutters with the interactive figures. */
+@media (max-width: 47.99rem) {
+  .prose main p:not(.text-center),.prose main .gap-tldr,.prose main .gap-abstract p {text-align:start}
+  .prose main .gap-stage {padding:.75rem}
+  .prose main .gap-stage :is(p,li){overflow-wrap:break-word}
+  .prose main .gap-stage .gap-notes {padding-left:1rem}
+  .prose main :is(#refs,.study-limits) {padding:.875rem;overflow-wrap:anywhere}
+  .prose main .gap-stage .gap-pill {line-height:1.3}
+  .prose main [aria-label="Method trajectories"] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .prose main [aria-label="Method trajectories"] button:nth-child(3){border-left:0}
+  .prose main [aria-label="Method trajectories"] button:nth-child(n+3){border-top:1px solid var(--control-border)}
+  .design-inspect {display:grid;grid-template-columns:1fr 1fr}
+  .design-inspect button {padding-inline:.25rem}
+  .design-caption {min-height:7.5rem;align-items:flex-start;gap:.5rem;line-height:1.35;padding:.625rem}
+}
+@media (max-width:39.99rem) {
+  .rf-views {grid-template-rows:clamp(25rem, 125cqw - 4rem, 29rem) auto}
+  .rf-views > [data-front]:has(video) {width:min(100%,23.2rem);height:auto;aspect-ratio:4/5;max-height:100%;place-self:center}
+  .rf-views > [data-front] > p[aria-hidden=true] {padding:.375rem;column-gap:.625rem}
+  .rf-views > [data-front] > p[aria-hidden=true] span {font-size:var(--type-label)}
+  .rf-views svg[role=img] {max-width:100%;max-height:100%}
+  .rf-views > [data-front] {grid-area:1/1;width:100%;height:100%;aspect-ratio:auto;max-height:none;overflow:hidden}
+  .rf-views > [data-front=false] {visibility:hidden;pointer-events:none}
+  .rf-views > .gap-scrubber {grid-row:2}
+  .rf-views > [data-front] > .aspect-square {min-height:0;flex:1}
+  .gap-scrubber {column-gap:.375rem;row-gap:.125rem}
+  .gap-scrubber > span[role=group] {gap:.25rem;margin-left:auto}
+  .gap-scrubber > span[aria-hidden=true] {font-size:var(--type-label)}
+  .gap-scrubber > button {min-width:4.5rem;padding-inline:.375rem}
+  .gap-scrubber > input,.gap-scrubber > div:has(> input[type=range]) {order:1;flex:1 0 100%}
+}
+@media(max-width:23rem) {
+  .gap-scrubber:has(>span[role=group]) > span[aria-hidden=true]{width:100%}
+}
+
+.prose main .rf-views svg[role=img],.prose main .gap-stage svg.overflow-visible {max-width:100%}
+@media(max-width: 40rem) {
+  .prose main .gap-stage .gap-scrubber {max-width:100%}
+  .prose main .gap-stage .gap-scrubber button {touch-action:manipulation}
+  .prose main .design-story {padding-inline:.625rem}
+  .design-story .design-caption {font-size:var(--type-note);line-height:1.4}
+  .design-story .design-caption strong {font-size:var(--type-label)}
+  .design-story .design-inspect button span {gap:.375rem}
+  .design-story .design-inspect button span svg {flex-shrink:0}
+  .design-story .df .df-head-t {font-size:17px}
+  .design-story .df .df-s,.design-story .df .df-lab {font-size:15px}
+}
+@media(max-width:22rem){
+  .prose main .design-story {margin-inline:-.5rem}
+  .prose main .gap-stage .gap-scrubber button {padding-inline:.25rem}
+  .gap-stage .design-inspect button {font-size:var(--type-label)}
+}
+
+/* Keep the arena legible at its final measured width. */
+@media (max-width: 47.99rem) {
+  .arena-map text { font-size: 14px; font-weight: 500; }
+  .gap-tldr a { text-underline-offset: .18em; }
+}

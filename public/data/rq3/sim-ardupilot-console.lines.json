@@ -1,0 +1,687 @@
+{
+ "clip": "sim-ardupilot-console",
+ "duration": 16.7,
+ "provenance": "Re-read from the console screen recording (OCR, majority reading per line); a line's t is the recording time it first shows whole (+-0.1 s). The takeoff script's 'height' prints and the masked monitor rows are left out.",
+ "lines": [
+  {
+   "t": 0.0,
+   "text": "AP: GPS 1: detected u-blox"
+  },
+  {
+   "t": 0.0,
+   "text": "Flight battery 100 percent"
+  },
+  {
+   "t": 0.0,
+   "text": "AP: EKF3 IMU0 origin set"
+  },
+  {
+   "t": 0.0,
+   "text": "AP: Field Elevation Set: 584m"
+  },
+  {
+   "t": 0.0,
+   "text": "AP: EKF3 IMU1 origin set"
+  },
+  {
+   "t": 0.0,
+   "text": "pre-arm good"
+  },
+  {
+   "t": 0.0,
+   "text": "AP: INS: External gyro bias set: 0.00000, 0.00000, 0.00000 rad/s",
+   "bias": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "t": 0.0,
+   "text": "AP: INS: External gyro bias set: 0.00000, 0.00000, 0.00000 rad/s",
+   "bias": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "t": 0.0,
+   "text": "AP: EKF3 IMU0 is using GPS"
+  },
+  {
+   "t": 0.0,
+   "text": "AP: EKF3 IMU1 is using GPS"
+  },
+  {
+   "t": 0.0,
+   "text": "Mode GUIDED"
+  },
+  {
+   "t": 0.0,
+   "text": "Got COMMAND_ACK: SET_MESSAGE_INTERVAL: ACCEPTED"
+  },
+  {
+   "t": 0.0,
+   "text": "Got COMMAND_ACK: COMPONENT_ARM_DISARM: ACCEPTED"
+  },
+  {
+   "t": 0.0,
+   "text": "AP: Terrain: clamping offset 102 to 30"
+  },
+  {
+   "t": 0.0,
+   "text": "ARMED"
+  },
+  {
+   "t": 0.0,
+   "text": "Got COMMAND_ACK: NAV_TAKEOFF: ACCEPTED"
+  },
+  {
+   "t": 0.0,
+   "text": "AP: EKF3 IMU1 MAG0 in-flight yaw alignment complete"
+  },
+  {
+   "t": 0.0,
+   "text": "AP: INS: External gyro bias set: -0.03607, 0.05243, 0.00000 rad/s",
+   "bias": [
+    -0.03607,
+    0.05243
+   ]
+  },
+  {
+   "t": 0.0,
+   "text": "AP: INS: External gyro bias set: -0.04377, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.04377,
+    0.06
+   ]
+  },
+  {
+   "t": 0.3,
+   "text": "AP: INS: External gyro bias set: -0.04159, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.04159,
+    0.06
+   ]
+  },
+  {
+   "t": 0.3,
+   "text": "AP: INS: External gyro bias set: -0.03894, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.03894,
+    0.06
+   ]
+  },
+  {
+   "t": 0.8,
+   "text": "AP: INS: External gyro bias set: -0.03619, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.03619,
+    0.06
+   ]
+  },
+  {
+   "t": 0.9,
+   "text": "AP: INS: External gyro bias set: -0.03193, 0.05849, 0.00000 rad/s",
+   "bias": [
+    -0.03193,
+    0.05849
+   ]
+  },
+  {
+   "t": 0.9,
+   "text": "AP: GPS Glitch or Compass error"
+  },
+  {
+   "t": 0.9,
+   "text": "AP: Vibration compensation ON"
+  },
+  {
+   "t": 0.9,
+   "text": "AP: EKF3 IMU0 emergency yaw reset"
+  },
+  {
+   "t": 1.0,
+   "text": "AP: EKF3 IMU1 emergency yaw reset"
+  },
+  {
+   "t": 1.5,
+   "text": "AP: INS: External gyro bias set: -0.02802, 0.03730, 0.00000 rad/s",
+   "bias": [
+    -0.02802,
+    0.0373
+   ]
+  },
+  {
+   "t": 1.5,
+   "text": "AP: INS: External gyro bias set: -0.00455, 0.00438, 0.00000 rad/s",
+   "bias": [
+    -0.00455,
+    0.00438
+   ]
+  },
+  {
+   "t": 1.5,
+   "text": "AP: EKF3 IMU0 yaw aligned using GPS"
+  },
+  {
+   "t": 1.5,
+   "text": "AP: EKF3 IMU1 yaw aligned using GPS"
+  },
+  {
+   "t": 1.5,
+   "text": "AP: EKF3 lane switch 1"
+  },
+  {
+   "t": 1.5,
+   "text": "AP: EKF primary changed:1"
+  },
+  {
+   "t": 3.3,
+   "text": "AP: INS: External gyro bias set: -0.00850, 0.01294, 0.00000 rad/s",
+   "bias": [
+    -0.0085,
+    0.01294
+   ]
+  },
+  {
+   "t": 3.3,
+   "text": "AP: INS: External gyro bias set: -0.02632, 0.04114, 0.00000 rad/s",
+   "bias": [
+    -0.02632,
+    0.04114
+   ]
+  },
+  {
+   "t": 3.9,
+   "text": "AP: INS: External gyro bias set: -0.02033, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.02033,
+    0.06
+   ]
+  },
+  {
+   "t": 3.9,
+   "text": "AP: INS: External gyro bias set: -0.01879, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.01879,
+    0.06
+   ]
+  },
+  {
+   "t": 3.9,
+   "text": "AP: INS: External gyro bias set: -0.01993, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.01993,
+    0.06
+   ]
+  },
+  {
+   "t": 3.9,
+   "text": "AP: INS: External gyro bias set: -0.01920, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.0192,
+    0.06
+   ]
+  },
+  {
+   "t": 3.9,
+   "text": "AP: INS: External gyro bias set: -0.01960, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.0196,
+    0.06
+   ]
+  },
+  {
+   "t": 3.9,
+   "text": "AP: INS: External gyro bias set: -0.02057, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.02057,
+    0.06
+   ]
+  },
+  {
+   "t": 3.9,
+   "text": "AP: EKF3 lane switch 0"
+  },
+  {
+   "t": 4.0,
+   "text": "AP: EKF primary changed:0"
+  },
+  {
+   "t": 4.2,
+   "text": "AP: INS: External gyro bias set: -0.02074, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.02074,
+    0.06
+   ]
+  },
+  {
+   "t": 4.2,
+   "text": "AP: EKF variance"
+  },
+  {
+   "t": 4.2,
+   "text": "AP: EKF Failsafe"
+  },
+  {
+   "t": 4.2,
+   "text": "AP: INS: External gyro bias set: -0.01531, 0.05450, 0.00000 rad/s",
+   "bias": [
+    -0.01531,
+    0.0545
+   ]
+  },
+  {
+   "t": 4.5,
+   "text": "AP: INS: External gyro bias set: -0.00854, 0.00881, 0.00000 rad/s",
+   "bias": [
+    -0.00854,
+    0.00881
+   ]
+  },
+  {
+   "t": 4.9,
+   "text": "AP: INS: External gyro bias set: -0.00863, -0.01553, 0.00000 rad/s",
+   "bias": [
+    -0.00863,
+    -0.01553
+   ]
+  },
+  {
+   "t": 5.2,
+   "text": "AP: INS: External gyro bias set: -0.00542, -0.04004, 0.00000 rad/s",
+   "bias": [
+    -0.00542,
+    -0.04004
+   ]
+  },
+  {
+   "t": 5.5,
+   "text": "AP: INS: External gyro bias set: -0.00072, -0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.00072,
+    -0.06
+   ]
+  },
+  {
+   "t": 5.7,
+   "text": "AP: INS: External gyro bias set: 0.00865, -0.06000, 0.00000 rad/s",
+   "bias": [
+    0.00865,
+    -0.06
+   ]
+  },
+  {
+   "t": 5.8,
+   "text": "AP: EKF3 lane switch 1"
+  },
+  {
+   "t": 5.8,
+   "text": "AP: EKF primary changed:1"
+  },
+  {
+   "t": 6.3,
+   "text": "AP: INS: External gyro bias set: 0.03057, -0.06000, 0.00000 rad/s",
+   "bias": [
+    0.03057,
+    -0.06
+   ]
+  },
+  {
+   "t": 6.3,
+   "text": "AP: EKF Failsafe Cleared"
+  },
+  {
+   "t": 6.3,
+   "text": "AP: INS: External gyro bias set: 0.03312, -0.06000, 0.00000 rad/s",
+   "bias": [
+    0.03312,
+    -0.06
+   ]
+  },
+  {
+   "t": 6.6,
+   "text": "AP: INS: External gyro bias set: 0.03644, -0.06000, 0.00000 rad/s",
+   "bias": [
+    0.03644,
+    -0.06
+   ]
+  },
+  {
+   "t": 7.1,
+   "text": "AP: INS: External gyro bias set: 0.03780, -0.06000, 0.00000 rad/s",
+   "bias": [
+    0.0378,
+    -0.06
+   ]
+  },
+  {
+   "t": 7.4,
+   "text": "AP: INS: External gyro bias set: 0.04068, -0.06000, 0.00000 rad/s",
+   "bias": [
+    0.04068,
+    -0.06
+   ]
+  },
+  {
+   "t": 7.4,
+   "text": "AP: EKF3 lane switch 0"
+  },
+  {
+   "t": 7.4,
+   "text": "AP: EKF primary changed:0"
+  },
+  {
+   "t": 7.8,
+   "text": "AP: INS: External gyro bias set: 0.03809, -0.06000, 0.00000 rad/s",
+   "bias": [
+    0.03809,
+    -0.06
+   ]
+  },
+  {
+   "t": 7.8,
+   "text": "AP: INS: External gyro bias set: 0.03012, -0.06000, 0.00000 rad/s",
+   "bias": [
+    0.03012,
+    -0.06
+   ]
+  },
+  {
+   "t": 7.8,
+   "text": "AP: EKF Failsafe"
+  },
+  {
+   "t": 8.6,
+   "text": "AP: INS: External gyro bias set: -0.00030, -0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.0003,
+    -0.06
+   ]
+  },
+  {
+   "t": 8.6,
+   "text": "AP: INS: External gyro bias set: -0.01232, -0.02555, 0.00000 rad/s",
+   "bias": [
+    -0.01232,
+    -0.02555
+   ]
+  },
+  {
+   "t": 8.6,
+   "text": "AP: EKF3 lane switch 1"
+  },
+  {
+   "t": 8.6,
+   "text": "AP: EKF primary changed:1"
+  },
+  {
+   "t": 8.9,
+   "text": "AP: INS: External gyro bias set: -0.02021, 0.00812, 0.00000 rad/s",
+   "bias": [
+    -0.02021,
+    0.00812
+   ]
+  },
+  {
+   "t": 9.0,
+   "text": "AP: EKF Failsafe Cleared"
+  },
+  {
+   "t": 9.0,
+   "text": "AP: INS: External gyro bias set: -0.04080, -0.01471, 0.00000 rad/s",
+   "bias": [
+    -0.0408,
+    -0.01471
+   ]
+  },
+  {
+   "t": 10.6,
+   "text": "AP: INS: External gyro bias set: -0.04103, 0.00591, 0.00000 rad/s",
+   "bias": [
+    -0.04103,
+    0.00591
+   ]
+  },
+  {
+   "t": 10.9,
+   "text": "AP: INS: External gyro bias set: -0.04964, -0.02061, 0.00000 rad/s",
+   "bias": [
+    -0.04964,
+    -0.02061
+   ]
+  },
+  {
+   "t": 11.2,
+   "text": "AP: INS: External gyro bias set: -0.05353, -0.04887, 0.00000 rad/s",
+   "bias": [
+    -0.05353,
+    -0.04887
+   ]
+  },
+  {
+   "t": 11.2,
+   "text": "AP: INS: External gyro bias set: -0.05369, -0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.05369,
+    -0.06
+   ]
+  },
+  {
+   "t": 11.2,
+   "text": "AP: INS: External gyro bias set: -0.05002, -0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.05002,
+    -0.06
+   ]
+  },
+  {
+   "t": 11.2,
+   "text": "AP: INS: External gyro bias set: -0.04962, -0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.04962,
+    -0.06
+   ]
+  },
+  {
+   "t": 11.2,
+   "text": "AP: INS: External gyro bias set: -0.05553, -0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.05553,
+    -0.06
+   ]
+  },
+  {
+   "t": 11.2,
+   "text": "AP: Glitch cleared"
+  },
+  {
+   "t": 11.2,
+   "text": "AP: INS: External gyro bias set: -0.05833, -0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.05833,
+    -0.06
+   ]
+  },
+  {
+   "t": 11.5,
+   "text": "AP: INS: External gyro bias set: -0.03489, -0.05492, 0.00000 rad/s",
+   "bias": [
+    -0.03489,
+    -0.05492
+   ]
+  },
+  {
+   "t": 11.6,
+   "text": "AP: EKF3 lane switch 0"
+  },
+  {
+   "t": 11.6,
+   "text": "AP: EKF primary changed:0"
+  },
+  {
+   "t": 11.9,
+   "text": "AP: GPS Glitch or Compass error"
+  },
+  {
+   "t": 11.9,
+   "text": "AP: EKF Failsafe"
+  },
+  {
+   "t": 11.9,
+   "text": "AP: INS: External gyro bias set: 0.01421, 0.01388, 0.00000 rad/s",
+   "bias": [
+    0.01421,
+    0.01388
+   ]
+  },
+  {
+   "t": 11.9,
+   "text": "AP: EKF3 lane switch 1"
+  },
+  {
+   "t": 12.0,
+   "text": "AP: EKF primary changed:1"
+  },
+  {
+   "t": 13.1,
+   "text": "AP: INS: External gyro bias set: 0.03691, 0.06000, 0.00000 rad/s",
+   "bias": [
+    0.03691,
+    0.06
+   ]
+  },
+  {
+   "t": 13.1,
+   "text": "AP: EKF Failsafe Cleared"
+  },
+  {
+   "t": 13.1,
+   "text": "AP: INS: External gyro bias set: 0.00927, 0.06000, 0.00000 rad/s",
+   "bias": [
+    0.00927,
+    0.06
+   ]
+  },
+  {
+   "t": 13.1,
+   "text": "AP: INS: External gyro bias set: 0.00456, 0.06000, 0.00000 rad/s",
+   "bias": [
+    0.00456,
+    0.06
+   ]
+  },
+  {
+   "t": 13.1,
+   "text": "AP: INS: External gyro bias set: -0.00012, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.00012,
+    0.06
+   ]
+  },
+  {
+   "t": 13.4,
+   "text": "AP: INS: External gyro bias set: -0.00038, 0.06000, 0.00000 rad/s",
+   "bias": [
+    -0.00038,
+    0.06
+   ]
+  },
+  {
+   "t": 13.4,
+   "text": "AP: INS: External gyro bias set: 0.00587, 0.05101, 0.00000 rad/s",
+   "bias": [
+    0.00587,
+    0.05101
+   ]
+  },
+  {
+   "t": 13.8,
+   "text": "AP: INS: External gyro bias set: 0.00920, -0.02001, 0.00000 rad/s",
+   "bias": [
+    0.0092,
+    -0.02001
+   ]
+  },
+  {
+   "t": 14.3,
+   "text": "AP: INS: External gyro bias set: 0.02376, -0.02179, 0.00000 rad/s",
+   "bias": [
+    0.02376,
+    -0.02179
+   ]
+  },
+  {
+   "t": 14.6,
+   "text": "AP: INS: External gyro bias set: 0.03198, 0.00428, 0.00000 rad/s",
+   "bias": [
+    0.03198,
+    0.00428
+   ]
+  },
+  {
+   "t": 15.5,
+   "text": "AP: INS: External gyro bias set: 0.02467, 0.05070, 0.00000 rad/s",
+   "bias": [
+    0.02467,
+    0.0507
+   ]
+  },
+  {
+   "t": 16.1,
+   "text": "AP: Glitch cleared"
+  },
+  {
+   "t": 16.2,
+   "text": "AP: INS: External gyro bias set: 0.01574, 0.06000, 0.00000 rad/s",
+   "bias": [
+    0.01574,
+    0.06
+   ]
+  },
+  {
+   "t": 16.2,
+   "text": "AP: INS: External gyro bias set: 0.00990, 0.06000, 0.00000 rad/s",
+   "bias": [
+    0.0099,
+    0.06
+   ]
+  },
+  {
+   "t": 16.2,
+   "text": "AP: INS: External gyro bias set: 0.01185, 0.06000, 0.00000 rad/s",
+   "bias": [
+    0.01185,
+    0.06
+   ]
+  },
+  {
+   "t": 16.2,
+   "text": "AP: INS: External gyro bias set: 0.01574, 0.06000, 0.00000 rad/s",
+   "bias": [
+    0.01574,
+    0.06
+   ]
+  },
+  {
+   "t": 16.2,
+   "text": "AP: INS: External gyro bias set: 0.02437, 0.06000, 0.00000 rad/s",
+   "bias": [
+    0.02437,
+    0.06
+   ]
+  },
+  {
+   "t": 16.2,
+   "text": "AP: GPS Glitch or Compass error"
+  },
+  {
+   "t": 16.3,
+   "text": "AP: EKF variance"
+  },
+  {
+   "t": 16.3,
+   "text": "AP: EKF Failsafe"
+  }
+ ]
+}

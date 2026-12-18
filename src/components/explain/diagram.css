@@ -1,0 +1,300 @@
+/*
+ * Shared look of the explanatory diagrams: the console's attack loop (console/LoopDiagram.tsx),
+ * the control pipeline and the threat model (this folder). One vocabulary everywhere:
+ *
+ *   box        hairline rectangle on the page background, short label, radius 2
+ *   arrow      1.25 px ink line with a filled head
+ *   fast path  2.5 px ink (gyro straight into the rate controller)
+ *   estimate   teal (--gap-estimate): the EKF's gyro-bias estimate and the slow correction
+ *   computed   orange (--gap-computed): the bias the policy computes, as fills only
+ *   assumed    dashed grey (--gap-assumed, 1.5 px, dash 4 3): the assumed delivery, nothing else
+ *
+ * Colours come only from the semantic tokens in global.css, so light and dark follow the theme.
+ * Text: 14 px titles (weight 500), 12-13 px secondary. Numbers use tabular figures.
+ */
+.xd {
+  display: block;
+  font-family: inherit;
+  overflow: visible;
+}
+.xd text {
+  font-family: inherit;
+}
+
+/* Text */
+.xd-title {
+  fill: var(--foreground);
+  font-size: var(--type-label);
+  font-weight: 500;
+}
+.xd-text {
+  fill: var(--foreground);
+  font-size: var(--type-label);
+}
+.xd-sub {
+  fill: var(--muted-foreground);
+  font-size: var(--type-label);
+}
+.xd-val {
+  fill: var(--foreground);
+  font-size: var(--type-label);
+  font-variant-numeric: tabular-nums;
+}
+.xd-note {
+  fill: var(--muted-foreground);
+  font-size: var(--type-label);
+}
+.xd-est-text {
+  fill: var(--gap-estimate);
+}
+.xd-believed-text {
+  fill: var(--gap-believed);
+}
+.xd-strong {
+  font-weight: 600;
+}
+
+/* Boxes */
+.xd-box {
+  fill: var(--background);
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}
+.xd-box-key {
+  fill: var(--background);
+  stroke: var(--foreground);
+  stroke-width: 1.25;
+}
+.xd-box-dim {
+  fill: var(--background);
+  stroke: var(--gap-rule);
+  stroke-width: 1;
+}
+.xd-frame {
+  fill: none;
+  stroke: var(--gap-rule);
+  stroke-width: 1;
+}
+.xd-plate {
+  fill: var(--background);
+}
+.xd-band {
+  fill: var(--muted);
+}
+
+/* Lines */
+.xd-line {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 1.25;
+}
+.xd-line-dim {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}
+.xd-fast {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 2.5;
+}
+.xd-slow {
+  fill: none;
+  stroke: var(--gap-estimate);
+  stroke-width: 1.5;
+}
+.xd-assumed {
+  fill: none;
+  stroke: var(--gap-assumed);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.xd-rule {
+  fill: none;
+  stroke: var(--gap-rule);
+  stroke-width: 1;
+}
+.xd-zero {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}
+
+/* Arrowheads (filled triangles drawn as paths, coloured like their line) */
+.xd-head {
+  fill: var(--foreground);
+  stroke: none;
+}
+.xd-head-dim {
+  fill: var(--muted-foreground);
+  stroke: none;
+}
+.xd-head-slow {
+  fill: var(--gap-estimate);
+  stroke: none;
+}
+.xd-head-assumed {
+  fill: var(--gap-assumed);
+  stroke: none;
+}
+
+/* Data marks */
+.xd-computed {
+  fill: var(--gap-computed);
+}
+.xd-computed-stroke {
+  fill: none;
+  stroke: var(--gap-computed);
+  stroke-width: 2;
+}
+.xd-estimate {
+  fill: var(--gap-estimate);
+}
+.xd-ink {
+  fill: var(--foreground);
+}
+.xd-true-stroke {
+  fill: none;
+  stroke: var(--gap-true);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+.xd-believed-stroke {
+  fill: none;
+  stroke: var(--gap-believed);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+.xd-motor {
+  fill: var(--muted-foreground);
+}
+/* Console loop: the computed bias pulse stops at the action box (orange, the policy computes);
+   the hand-off down the dashed link is a hollow grey marker (assumed delivery, never orange). */
+.xd-pulse {
+  fill: var(--gap-computed);
+}
+.xd-handoff {
+  fill: var(--background);
+  stroke: var(--gap-assumed);
+  stroke-width: 1.5;
+}
+/* Live values in the console loop read a step larger than the static figures' notes (not in the
+   narrow phone layout, where the boxes are about 100 px wide). */
+.xd-loop:not(.xd-cmp) .xd-val {
+  font-size: var(--type-label);
+}
+
+/* Mode changes and pulse fade: opacity only, 150 ms. */
+.xd-fade {
+  transition: opacity 150ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xd-fade {
+    transition: none;
+  }
+  .xd-pulse,
+  .xd-handoff {
+    display: none;
+  }
+}
+
+/* Group labels (the attacker, the autopilot) */
+.xd-group {
+  fill: var(--muted-foreground);
+  font-size: var(--type-label);
+  font-weight: 500;
+}
+.xd-note-ink {
+  fill: var(--foreground);
+  font-size: var(--type-label);
+}
+
+/*
+ * Static figures (ControlPipeline, ThreatModel) carry two drawings of the same diagram: a wide one
+ * (.xd-w) and a narrow one (.xd-n, at most 27.5rem wide, centred). A container query on the
+ * figure picks one, so the figure follows its own width, not the viewport's.
+ */
+.xd-stage {
+  position: relative;
+  container: xd-stage / inline-size;
+  margin-inline: auto;
+  max-width: 27.5rem;
+}
+.xd-stage > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.xd-stage > .xd-w {
+  display: none;
+}
+
+/* Control pipeline: wide from 57.5rem; the 960-unit drawing then fills the figure (0.96x to 1.2x).
+   Below that the narrow drawing sits on the caption's left edge, not centred in the wide band. */
+.xd-pipe {
+  container: xd-pipe / inline-size;
+}
+.xd-pipe .xd-stage {
+  margin-inline: 0;
+}
+@container xd-pipe (min-width: 57.5rem) {
+  .xd-pipe .xd-stage {
+    max-width: none;
+  }
+  .xd-pipe .xd-stage > .xd-w {
+    display: block;
+  }
+  .xd-pipe .xd-stage > .xd-n {
+    display: none;
+  }
+}
+
+/*
+ * The assumed-delivery sentence at the pipeline's injection point is HTML text laid over the
+ * drawing (so it exists once on the page, not once per drawing). Its box and size are in the
+ * drawing's units, converted with container units of .xd-stage: narrow drawing 340 x 494 units,
+ * wide drawing 960 x 360 units.
+ */
+.xd-pipe-note {
+  position: absolute;
+  margin: 0;
+  color: var(--foreground);
+  font-size: calc(100cqw * 13 / 340);
+  line-height: calc(16 / 13);
+  left: calc(100% * 48 / 340);
+  top: calc(100% * 78 / 494);
+  width: calc(100% * 284 / 340);
+}
+@container xd-pipe (min-width: 57.5rem) {
+  /* Beside the policy box and the top of its dashed link, in the diagram's muted note colour, in a
+     short measure, so it reads as the annotation of that link and not as a header. */
+  .xd-pipe-note {
+    color: var(--muted-foreground);
+    font-size: calc(100cqw * 13 / 960);
+    left: calc(100% * 178 / 960);
+    top: calc(100% * 14 / 360);
+    width: calc(100% * 580 / 960);
+  }
+}
+
+/* Threat model: wide from 45rem (the 760-unit drawing then shows at 0.95x or more). */
+.xd-threat {
+  container: xd-threat / inline-size;
+}
+@container xd-threat (min-width: 45rem) {
+  .xd-threat .xd-stage {
+    max-width: 50rem;
+  }
+  .xd-threat .xd-stage > .xd-w {
+    display: block;
+  }
+  .xd-threat .xd-stage > .xd-n {
+    display: none;
+  }
+}
+
+/* Console loop: step numbers in front of box titles (the explainer video's steps 1 to 5). */
+.xd-step {
+  fill: var(--muted-foreground);
+  font-weight: 400;
+}

@@ -1,0 +1,64 @@
+<!doctype html><html lang="en" data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GAP · Inside a flight</title>
+<script>
+(()=>{
+ const q=new URLSearchParams(location.search).get('theme')
+ if(q==='light'||q==='dark')document.documentElement.dataset.theme=q
+ addEventListener('message',e=>{
+  if(e.source===parent && e.origin===location.origin && e.data&&e.data.type==='theme'&&(e.data.theme==='light'||e.data.theme==='dark')){
+   document.documentElement.dataset.theme=e.data.theme
+   window.dispatchEvent(new CustomEvent('gap-theme-change',{detail:e.data.theme}))
+  }
+ })
+})()
+</script>
+<link rel="stylesheet" href="movie.css"><link rel="stylesheet" href="film.css">
+<body><main id="app" aria-label="Flight explainer">
+<div id="stage-wrap">
+ <section id="film"><div id="original" inert></div>
+ <canvas id="ink" width="2080" height="1640"></canvas>
+ <div id="credit">Simulation · UAV shown at 8× scale　 © swisstopo</div>
+ <canvas id="plate" width="3200" height="1640"></canvas></section>
+</div>
+<canvas id="phone" role="img"></canvas>
+<p id="caption"></p>
+<footer><div id="row">
+<button id="play" aria-label="Pause">Ⅱ</button><span id="time"></span>
+<div id="rail"><input id="bar" type="range" min="0" value="0" max="158" step="0.01" aria-label="Movie time"><div id="ticks"></div></div>
+<button id="restart" aria-label="Restart">↺</button><button id="rate">1×</button><button id="full" aria-label="Full screen">⛶</button></div>
+<nav id="nav" aria-label="Explainer chapters"></nav></footer>
+<div id="loading" role="status">Loading flight…</div></main>
+<script>
+(()=>{
+ const wrap=document.getElementById('stage-wrap'),film=document.getElementById('film')
+ const portrait=matchMedia("(max-width:700px) and (min-height:490px)")
+ const plate=document.querySelector('#plate')
+ function fit(){
+  const phone=portrait.matches
+  const r=wrap.getBoundingClientRect()
+  const scale=Math.min(r.width/(phone?1040:1600),r.height/820)
+  film.style.clipPath=phone?"inset(0 560px 0 0)":"none"
+  film.style.transform='translate(-50%,-50%) scale('+scale+') translateX('+(phone?280:0)+'px)'
+  // Don't allocate the large desktop diagram backing store on phones.
+  if(plate.width!==(phone?1:3200)){
+   plate.width=phone?1:3200
+   plate.height=phone?1:1640
+   if(!phone) plate.getContext("2d").setTransform(2,0,0,2,0,0)
+  }
+ }
+ portrait.addEventListener("change",fit)
+ document.addEventListener("fullscreenchange",fit)
+ new ResizeObserver(fit).observe(wrap);addEventListener('resize',fit);fit()
+})()
+</script>
+<script>
+ // This also runs when a module or its initial data fails before the player starts.
+ const waiting = document.getElementById("loading");
+ setTimeout(()=>{
+   if(waiting.classList.contains("ready"))return;
+   const retry=document.createElement("button");
+   retry.textContent="Reload player";
+   retry.onclick=()=>location.reload();
+   waiting.replaceChildren("Still loading the 3D flight.",retry);
+ },19000);
+</script>
+<script type="module" src="movie.js"></script></body></html>

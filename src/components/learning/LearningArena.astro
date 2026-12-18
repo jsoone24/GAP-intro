@@ -1,0 +1,53 @@
+---
+// Section 04 "Training" pair (section 8.1): the evaluation arena and the training curve side by
+// side in the wide band from 64rem (520 : 592), stacked below. The 1,200-flight corpus is read here
+// at build time; the island receives only the twelve selected paths, packed as plain number arrays
+// in one JSON string (packArena / unpackArena in data.ts).
+//
+// Paths: per start direction, the success with the median time to target (no special case for
+// the console's flight, so the caption holds for all twelve).
+//
+// <LearningArena /> renders both figures; do not place <TrainingCurves /> separately as well.
+// <LearningArena curve={false} /> renders the arena alone.
+import ArenaFigure from "./ArenaFigure";
+import TrainingCurves from "./TrainingCurves.astro";
+import {
+  packArena,
+  selectArenaPaths,
+  SPAWN_RADIUS_M,
+  type EveryRun,
+} from "./data";
+import { parseEpisode } from "../../lib/flight/episode";
+import everyRun from "../../../public/data/corpus/px4-every-run.json";
+import heroRaw from "../../../public/data/flight/px4-jmavsim-jmavsim-b270-0994.json";
+
+interface Props {
+  /** Render the training curve beside the arena. Default true. */
+  curve?: boolean;
+}
+const { curve = true } = Astro.props;
+
+const run = everyRun as unknown as EveryRun;
+// No direction is special-cased (bearing -1 matches none): every path is its direction's median.
+const paths = selectArenaPaths(run, parseEpisode(heroRaw), -1);
+---
+
+<!-- From 64rem the two figures share one set of rows (CSS subgrid): title / legend or axis title /
+     drawing / transport, hint and captions, so their titles, first rows and drawings start on one
+     line. Gutter 48, stacked 32. -->
+<div
+  class:list={[
+    "gap-stage not-prose my-8 grid grid-cols-[minmax(0,1fr)] gap-y-8",
+    curve
+      ? "gap-wide lg:grid-cols-[minmax(0,520fr)_minmax(0,592fr)] lg:gap-x-10 lg:gap-y-0"
+      : "max-w-[36rem]",
+  ]}
+>
+  <ArenaFigure
+    client:idle
+    data={JSON.stringify(packArena(paths, []))}
+    spawnRadius={SPAWN_RADIUS_M}
+    paired={curve}
+  />
+  {curve && <TrainingCurves embedded />}
+</div>

@@ -1,0 +1,262 @@
+---
+// Sticky chapter navigation. Placed once, right
+// after the TL;DR / abstract. Five numbered links to the SectionHead anchors; the chapter being
+// read is marked (weight 600, 2px ink underline, aria-current) by an IntersectionObserver, no
+// React. On phones the row scrolls sideways inside the nav and keeps the current item in view
+// without moving the page vertically. From the `endAt` element (Limitations) on, the nav is
+// pushed up and off the screen with the page, so it stops being sticky there.
+//
+//   <ChapterNav />                      default items and #limitations as the end
+//   <ChapterNav endAt="#limitations" />
+interface Item {
+  id: string;
+  num: string;
+  label: string;
+}
+interface Props {
+  items?: Item[];
+  /** Selector of the element where the nav stops being sticky. */
+  endAt?: string;
+}
+const {
+  items = [
+    { id: "vulnerability", num: "01", label: "Vulnerability" },
+    { id: "evidence", num: "02", label: "Preliminary studies" },
+    { id: "design", num: "03", label: "Design" },
+    { id: "demonstration", num: "04", label: "Implementation & demo" },
+    { id: "evaluation", num: "05", label: "Evaluation" },
+  ],
+  endAt = "#limitations",
+} = Astro.props;
+---
+
+<nav class="gap-chapters not-prose full-bleed" aria-label="Chapters" data-end-at={endAt}>
+  <div class="gap-chapters-scroll">
+    <ol class="gap-chapters-list">
+      {
+        items.map((it,i) => (
+          <li>
+            <a href={`#${it.id}`} aria-label={it.num+" "+it.label} class="gap-chapter" data-short={["Problem","Studies","Design","Demo","Results"][i]} data-target={it.id}>
+              <span class="gap-chapter-num" data-label={it.num}>{it.num}</span>
+              <span class="gap-chapter-label" data-label={it.label}>{it.label}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</nav>
+
+<style>
+  .gap-chapters {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--background);
+    border-bottom: 1px solid var(--gap-rule);
+    margin-top: 2rem;
+  }
+  .gap-chapters-scroll {
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: var(--figure-inline-margin);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    /* Items rest with their start on the 16px gutter, not cut off at the screen edge. */
+    scroll-padding-inline: var(--figure-inline-margin);
+    scroll-snap-type: x proximity;
+  }
+  @media (min-width: 74rem) {
+    .gap-chapters-scroll {
+      padding-inline: 0;
+    }
+  }
+  .gap-chapters-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .gap-chapters-list {
+    display: flex;
+    gap: 2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    height: 3.25rem; /* 52px */
+    width: max-content;
+  }
+  .gap-chapters-list > li {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    scroll-snap-align: start;
+  }
+  .gap-chapter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 100%;
+    font-size: var(--type-note);
+    line-height: 1.25rem;
+    font-weight: 400;
+    color: var(--muted-foreground);
+    text-decoration: none;
+    white-space: nowrap;
+    /* 2px underline drawn inside the item, on the nav's hairline. */
+    box-shadow: inset 0 -2px 0 transparent;
+  }
+  .gap-chapter:hover {
+    color: var(--foreground);
+  }
+  .gap-chapter:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: -2px;
+  }
+  .gap-chapter-num {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Reserve the semibold width so marking the current item does not shift its neighbours. */
+  .gap-chapter-num,
+  .gap-chapter-label {
+    display: inline-flex;
+    flex-direction: column;
+  }
+  .gap-chapter-num::after,
+  .gap-chapter-label::after {
+    content: attr(data-label);
+    font-weight: 600;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .gap-chapter[aria-current] {
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--foreground);
+  }
+  @media (max-width: 55rem) {
+    .gap-chapters { margin-top:1.25rem }
+    .gap-chapters-scroll { padding:0 .5rem }
+    .gap-chapters-list { width:100%; gap:0; height:3rem }
+    .gap-chapters-list > li {flex:1; justify-content:center; min-width:0}
+    .gap-chapters-list > li:has([aria-current]) {flex:3.1}
+    .gap-chapter {width:100%;justify-content:center;font-size:var(--type-label);gap:.25rem}
+    .gap-chapter-label {position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+    .gap-chapter[aria-current]::after {content:attr(data-short)}
+    .gap-chapters:not(:has([aria-current])) li:first-child {flex:3.1}
+    .gap-chapters:not(:has([aria-current])) li:first-child a::after {content:attr(data-short)}
+  }
+</style>
+
+<script>
+  function init(nav: HTMLElement) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>("a[data-target]")];
+    // Activation follows each section's heading (h2), not the wrapper: the wrapper's rule sits
+    // just below the previous figure's caption, which would mark the chapter too early.
+    const heads = links
+      .map((a) => {
+        const id = a.dataset.target!;
+        const el = document.getElementById(`${id}-title`) ?? document.getElementById(id);
+        return el ? { id, el } : null;
+      })
+      .filter((h): h is { id: string; el: HTMLElement } => !!h);
+    const scroller = nav.querySelector<HTMLElement>(".gap-chapters-scroll")!;
+    const end = nav.dataset.endAt ? document.querySelector<HTMLElement>(nav.dataset.endAt) : null;
+
+    function restLeft(a: HTMLElement, max: number): number {
+      const cw = scroller.clientWidth;
+      const pad = parseFloat(getComputedStyle(scroller).paddingLeft) || 0;
+      const clamp = (x: number) => Math.min(max, Math.max(0, x));
+      const base = scroller.getBoundingClientRect().left - scroller.scrollLeft;
+      const off = (l: HTMLElement) => l.getBoundingClientRect().left - base;
+      const centred = clamp(off(a) - (cw - a.offsetWidth) / 2);
+      // Visible width of items cut by the screen edges at scroll position s.
+      const fragments = (s: number) => {
+        let bad = 0;
+        for (const l of links) {
+          const x0 = off(l) - s, x1 = x0 + l.offsetWidth;
+          const vis = Math.min(cw, x1) - Math.max(0, x0);
+          if (vis > 0.5 && vis < l.offsetWidth - 0.5) bad++;
+        }
+        return bad;
+      };
+      const whole = (s: number) => off(a) - s >= pad - 0.5 && off(a) + a.offsetWidth - s <= cw - pad + 0.5;
+      const cands = [...new Set([0, max, ...links.map((l) => clamp(off(l) - pad))])].filter(whole);
+      if (!cands.length) return centred;
+      cands.sort((p, q) => fragments(p) - fragments(q) || Math.abs(p - centred) - Math.abs(q - centred));
+      return cands[0];
+    }
+
+    let current: string | null = null;
+    /** `id` is the current chapter, or "" for none; `after` says whether "none" means past the end
+     *  (Limitations) rather than above the first chapter. */
+    function setActive(id: string, after = false) {
+      const key = id || (after ? "#end" : "#start");
+      if (key === current) return;
+      current = key;
+      for (const a of links) {
+        if (a.dataset.target === id) a.setAttribute("aria-current", "location");
+        else a.removeAttribute("aria-current");
+      }
+      // With no current chapter the row rests as it would for the nearest one (the first above the
+      // page's chapters, the last past them), so it never keeps a stale position with cut labels.
+      const a = links.find((l) => l.dataset.target === id) ?? (id ? undefined : after ? links[links.length - 1] : links[0]);
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      if (a && max > 0) {
+        // Horizontal only: never scroll the page. Rest positions are the snap points: an item's
+        // start on the 16px gutter, or either end of the row. Among those that show the current item
+        // whole, prefer one with the fewest cut-off items at either screen edge, then the one
+        // closest to centring the item. Any partly visible item counts as a cut fragment.
+        scroller.scrollTo({ left: restLeft(a, max), behavior: "instant" as ScrollBehavior });
+        edge();
+      }
+    }
+
+    // The current chapter is the last heading whose top has passed 35% of the viewport. Once the
+    // end element (Limitations) passes that line, no chapter is current.
+    function recompute() {
+      // On short viewports (phone landscape) a chapter link lands its heading below 35%, so the
+      // line never sits higher than the nav plus the anchor offset.
+      const line = Math.max(window.innerHeight * 0.35, nav.offsetHeight + 120);
+      let id = "";
+      for (const h of heads) if (h.el.getBoundingClientRect().top <= line) id = h.id;
+      const past = !!end && end.getBoundingClientRect().top <= line;
+      if (past) id = "";
+      setActive(id, past);
+    }
+    const io = new IntersectionObserver(recompute, { rootMargin: "0px 0px -65% 0px", threshold: [0, 1] });
+    heads.forEach((h) => io.observe(h.el));
+    if (end) io.observe(end);
+
+    // Stop being sticky at `endAt`: push the nav up with the end element, like a sticky element
+    // at the end of its container. Transform only, so nothing below moves.
+    let raf = 0;
+    function park() {
+      raf = 0;
+      // Jump scrolls (Page Down, Home/End, anchors) can carry a head across the band with no
+      // observer callback, so the scroll handler recomputes too.
+      recompute();
+      if (!end) return;
+      const top = end.getBoundingClientRect().top;
+      const h = nav.offsetHeight;
+      const shift = Math.min(0, top - h - 24);
+      nav.style.transform = shift < 0 ? `translateY(${Math.max(shift, -h - 2)}px)` : "";
+      nav.style.visibility = shift <= -h - 2 ? "hidden" : "";
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(park);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    park();
+
+    function edge() {
+      nav.toggleAttribute("data-at-start", scroller.scrollLeft <= 2);
+      nav.toggleAttribute("data-at-end", scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 2);
+    }
+    scroller.addEventListener("scroll", edge, { passive: true });
+    window.addEventListener("resize", edge, { passive: true });
+    edge();
+    recompute();
+  }
+  document.querySelectorAll<HTMLElement>("nav.gap-chapters").forEach(init);
+</script>

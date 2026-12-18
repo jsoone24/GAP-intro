@@ -1,0 +1,87 @@
+---
+// RQ3: the PX4-trained policy, without retraining, on PX4 + Gazebo (X500) and nine ArduPilot
+// airframes. One figure (Rq3Figure): the paper's Table 5 rates as a labelled list (10 m cylinder),
+// and one selected example flight replayed inline (relative track on a 100 m grid, no basemap, with
+// the computed bias per axis against the autopilot's estimate). This replaces the ten tiles and the
+// second 3-D console: no WebGL here. Flights are read at build time from public/data/flight and
+// passed down 1 Hz, so the rest frame is server-rendered and nothing is fetched.
+import { readPublicJson } from "./data.server";
+import Rq3Figure, { type Rq3Flight } from "./Rq3Figure";
+
+interface Props {
+  /** Configuration selected first (cfg id). Default: the ArduPilot quad. */
+  initial?: string;
+}
+const { initial = "quad" } = Astro.props;
+
+interface Config {
+  id: string;
+  successes: {cyl_10m:number};
+  episodes?: {ok:{cyl_10m:number[]};end:string[]};
+  paper_success_pct: { cyl_10m: number };
+  n: number;
+}
+interface Flight {
+  t: number[];
+  true: { x: number[]; y: number[] };
+  bias_steps: [number, number, number][];
+  ekf_bias: { x: number[]; y: number[] };
+  events: { t: number; type: string }[];
+}
+interface IndexEntry {
+  id: string;
+  entry_t?: number | null;
+}
+
+// Table 5 order: PX4 first, then ArduPilot alphabetically.
+const TILES = [
+  { id: "px4-gazebo-x500-sitl-002", cfg: "x500-gazebo", name: "X500", platform: "PX4 + Gazebo", rerun: true },
+  { id: "ardupilot-coaxcopter-sitl-001", cfg: "coaxcopter", name: "Coaxcopter", platform: "ArduPilot" },
+  { id: "ardupilot-dodeca-hexa-sitl-001", cfg: "dodeca-hexa", name: "Dodeca-hexa", platform: "ArduPilot" },
+  { id: "ardupilot-hexa-sitl-001", cfg: "hexa", name: "Hexa", platform: "ArduPilot" },
+  { id: "ardupilot-octa-sitl-001", cfg: "octa", name: "Octa", platform: "ArduPilot" },
+  { id: "ardupilot-octaquad-sitl-001", cfg: "octaquad", name: "Octaquad", platform: "ArduPilot" },
+  { id: "ardupilot-quad-sitl-001", cfg: "quad", name: "Quad", platform: "ArduPilot" },
+  { id: "ardupilot-singlecopter-sitl-001", cfg: "singlecopter", name: "Singlecopter", platform: "ArduPilot" },
+  { id: "ardupilot-tri-sitl-001", cfg: "tri", name: "Tri", platform: "ArduPilot" },
+  { id: "ardupilot-y6-sitl-001", cfg: "y6", name: "Y6", platform: "ArduPilot" },
+];
+
+const rq3 = readPublicJson<{ configs: Config[] }>("data/corpus/rq3-cross-platform.json");
+const index = readPublicJson<{ episodes: IndexEntry[] }>("data/flight/index.json").episodes;
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+
+const flights: Rq3Flight[] = TILES.map((tile) => {
+  const ep = readPublicJson<Flight>(`data/flight/${tile.id}.json`);
+  const cfg = rq3.configs.find((c) => c.id === tile.cfg)!;
+  const info = index.find((e) => e.id === tile.id);
+  const entry = ep.events.find((e) => e.type === "target_reached")?.t ?? info?.entry_t ?? ep.t[ep.t.length - 1];
+  const i0 = ep.t.findIndex((t) => t >= 0);
+  let i1 = ep.t.findIndex((t) => t >= entry);
+  if (i1 < 0) i1 = ep.t.length - 1;
+  // 1 Hz samples from attack start to entry (the log is 10 Hz), then the entry sample itself.
+  const idx: number[] = [];
+  for (let i = i0; i < i1; i += 10) idx.push(i);
+  idx.push(i1);
+  return {
+    cfg: tile.cfg,
+    name: tile.name,
+    platform: tile.platform,
+    rerun: !!tile.rerun,
+    misses: cfg.n - cfg.successes.cyl_10m,
+    outcomes: cfg.episodes?.ok.cyl_10m.map((ok,i) => ok ? "Reached" : cfg.episodes?.end[i] === "timeout" ? "Timeout" : "Missed"),
+    rate: cfg.paper_success_pct.cyl_10m,
+    n: cfg.n,
+    entry: r1(entry),
+    t: idx.map((i) => r1(ep.t[i])),
+    x: idx.map((i) => r1(ep.true.x[i])),
+    y: idx.map((i) => r1(ep.true.y[i])),
+    ex: idx.map((i) => r4(ep.ekf_bias.x[i])),
+    ey: idx.map((i) => r4(ep.ekf_bias.y[i])),
+    bias: ep.bias_steps.filter((s) => s[0] <= entry).map((s) => [r1(Math.max(0, s[0])), r4(s[1]), r4(s[2])] as [number, number, number]),
+  };
+});
+---
+
+<Rq3Figure client:visible={{ rootMargin: "300px" }} flights={flights} initial={initial} />

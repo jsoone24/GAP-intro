@@ -1,0 +1,172 @@
+---
+import { Font } from "astro:assets";
+
+import Table from "../components/Table.astro";
+import Analytics from "../components/Analytics.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+
+import "../styles/global.css";
+
+import { Content, frontmatter } from "../paper.mdx";
+
+interface Frontmatter {
+  title: string;
+  description?: string;
+  favicon: string;
+  /** Social preview image, relative to public/ (default: og-image.png). */
+  thumbnail?: string;
+  thumbnailAlt?: string;
+  theme?: "device" | "light" | "dark";
+}
+
+const {
+  title,
+  description,
+  favicon,
+  thumbnail = "og-image.png",
+  thumbnailAlt = "Blind Spot in Sensor Fusion, USENIX VehicleSec 2026. A simulated drone, drawn enlarged, closes on the 10 m target circle its attack policy steers it into.",
+  theme = "light",
+} = frontmatter as Frontmatter;
+
+// Prose links: a thin solid underline in the accent at 40% (full colour on hover). Dashes mean
+// "assumed" on this page, so links never use a dashed underline.
+const baseUrl = import.meta.env.BASE_URL;
+const prefix = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
+
+// Absolute URLs (og:url, canonical, og:image) need the deployed origin: they are emitted only when
+// `site` is set in astro.config.ts. Without it, og:image falls back to a root-relative path, which
+// link-preview scrapers usually ignore, so set `site` before publishing.
+const site = Astro.site;
+const pageUrl = site ? new URL(prefix, site).href : undefined;
+const imageUrl = site ? new URL(prefix + thumbnail, site).href : prefix + thumbnail;
+---
+
+<!doctype html>
+<html class="bg-background" lang="en" data-theme={theme}>
+  <head>
+    <meta charset="UTF-8" />
+    {description && <meta name="description" content={description} />}
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+
+    <script is:inline>
+      try {
+        var saved = localStorage.getItem("gap-theme");
+        if (saved === "light" || saved === "dark")
+          document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    </script>
+    <link rel="icon" type="image/svg+xml" href={prefix + favicon} />
+    <link rel="preload" as="image" type="image/webp" href={prefix + "media/hero/hero-flight-poster-1280.webp"} media="(max-width: 1599px)" fetchpriority="high" />
+
+    {pageUrl && <link rel="canonical" href={pageUrl} />}
+
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:type" content="website" />
+    {pageUrl && <meta property="og:url" content={pageUrl} />}
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={thumbnailAlt} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    {description && <meta name="twitter:description" content={description} />}
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={thumbnailAlt} />
+
+    <Font
+      cssVariable="--font-noto-sans"
+      preload={[{ subset: "latin", style: "normal" }]}
+    />
+
+    <title>{title}</title>
+    <Analytics />
+  </head>
+  <body
+    class="prose prose-lg prose-zinc dark:prose-invert prose-a:text-primary-accent prose-a:hover:text-primary-accent-hover prose-a:underline prose-a:decoration-solid prose-a:decoration-1 prose-a:underline-offset-4 prose-a:decoration-[color:color-mix(in_oklab,var(--primary-accent)_40%,transparent)] prose-a:hover:decoration-current prose-a:font-normal prose-code:bg-zinc-200 prose-code:dark:bg-zinc-800 prose-code:text-zinc-800 prose-code:dark:text-zinc-200 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-medium prose-code:before:content-none prose-code:after:content-none max-w-none pt-8 pb-6 md:pt-6 font-(family-name:--font-noto-sans)"
+  >
+    <a href="#main" class="skip-link not-prose">Skip to content</a>
+    <header aria-label="Site" class="not-prose">
+      <ThemeToggle />
+    </header>
+    <main id="main" tabindex="-1" class="focus:outline-none">
+      <Content components={{ table: Table }} />
+    </main>
+    <footer class="mx-auto max-w-[50rem] px-6 text-center">
+      <p class="prose-sm text-center">
+        Built with <a
+          href="https://research-template.roman.technology"
+          rel="nofollow">Roman Hauksson-Neill's project page template</a
+        >
+        <span aria-hidden="true"> · </span>
+        <a href="https://jsoone24.github.io/privacy/">Privacy</a>
+      </p>
+    </footer>
+    <script is:inline>
+      (() => {
+        const tip = document.createElement("div");
+        tip.className = "gap-cite-tip";
+        tip.id = "citation-preview";
+        tip.hidden = true;
+        tip.setAttribute("role", "tooltip");
+        document.body.appendChild(tip);
+        let active = null;
+        function resolveRef(el) {
+          const key = el.getAttribute("data-cite") || (el.getAttribute("href") || "").replace(/^#bib-/, "");
+          if (!key) return "";
+          const entry = document.getElementById("bib-" + key);
+          return entry ? entry.textContent.replace(/\s+/g, " ").trim() : "";
+        }
+        function show(el) {
+          const text = resolveRef(el);
+          if (!text) return;
+          if (active && active !== el) hide();
+          active = el;
+          el.setAttribute("aria-describedby",tip.id);
+          tip.hidden = false;
+          tip.textContent = text;
+          tip.setAttribute("data-open", "");
+          const r = el.getBoundingClientRect();
+          const tw = tip.offsetWidth;
+          const th = tip.offsetHeight;
+          const left = Math.min(Math.max(12, r.left + r.width / 2 - tw / 2), window.innerWidth - tw - 12);
+          const top = r.top > th + 16 ? r.top - th - 8 : r.bottom + 8;
+          tip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+        }
+        function hide(el) {
+          if (active && el && active !== el) return;
+          active?.removeAttribute("aria-describedby");
+          active = null;
+          tip.hidden = true;
+          tip.removeAttribute("data-open");
+        }
+        document.addEventListener("keydown", e=>{if(e.key==="Escape")hide()});
+        document.addEventListener("pointerover", (e) => {
+          const el = e.target && e.target.closest ? e.target.closest('a[href^="#bib-"], [data-cite]') : null;
+          if (el) show(el);
+        });
+        document.addEventListener("pointerout", (e) => {
+          const el = e.target && e.target.closest ? e.target.closest('a[href^="#bib-"], [data-cite]') : null;
+          if (el) hide(el);
+        });
+        document.addEventListener("focusin", (e) => {
+          const el = e.target && e.target.closest ? e.target.closest('a[href^="#bib-"], [data-cite]') : null;
+          if (el) show(el);
+        });
+        document.addEventListener("focusout", () => hide());
+        document.addEventListener("click", (e) => {
+          const el = e.target && e.target.closest ? e.target.closest('[data-cite]') : null;
+          if (!el) return;
+          const key = el.getAttribute("data-cite");
+          const entry = key && document.getElementById("bib-" + key);
+          if (entry) {
+            e.preventDefault();
+            entry.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,236 @@
+---
+title: "Blind Spot in Sensor Fusion (USENIX VehicleSec 2026)"
+theme: light
+favicon: favicon.svg
+description: "GAP (Gyroscope Attack Policy) is a black-box reinforcement-learning policy that computes a gyroscope bias of at most 0.06 rad/s on each axis to hijack and precisely steer PX4 and ArduPilot UAVs, exploiting the slow correction path of sensor fusion. USENIX VehicleSec 2026."
+---
+
+import FigureIcon from "./components/story/FigureIcon";
+import Header from "./components/Header.astro";
+import HeroVideo from "./components/HeroVideo.astro";
+import ExplainerVideo from "./components/explain/ExplainerVideo.astro";
+import ChapterNav from "./components/story/ChapterNav.astro";
+import SectionHead from "./components/story/SectionHead.astro";
+import RqList from "./components/story/RqList.astro";
+import { Tabs, TabsContent } from "./components/starwind/tabs";
+import ImplementationNote from "./components/story/ImplementationNote.astro";
+import BlindSpot from "./components/story/BlindSpot";
+import Hypotheses from "./components/story/Hypotheses";
+import PredictableDrift from "./components/story/PredictableDrift";
+
+import DesignFlow from "./components/story/DesignFlow";
+import FlightConsole from "./components/console/FlightConsole";
+import LearningArena from "./components/learning/LearningArena.astro";
+import Rq1 from "./components/eval/Rq1.astro";
+import Rq2 from "./components/eval/Rq2.astro";
+import Rq3 from "./components/eval/Rq3.astro";
+import Rq4 from "./components/eval/Rq4.astro";
+import Rq5 from "./components/eval/Rq5.astro";
+import RealFlights from "./components/realflight/RealFlights.astro";
+
+{/*
+  Page order: REDESIGN-v6.md. Each section: SectionHead (numbered eyebrow, a heading that states the
+  point, at most two sentences), then its figure. Figures carry their own takeaway titles and
+  captions; headings here must not repeat them. Numbers come from the camera-ready paper. The
+  assumed-delivery sentence appears exactly three times: the 03 DesignFlow key for the dashed link,
+  the console note, Limitations.
+*/}
+
+<Header
+  title="Blind Spot in Sensor Fusion: Exploiting an Architectural Vulnerability to Hijack and Precisely Control UAVs"
+  titleLines={[
+    "Blind Spot in Sensor Fusion:",
+    "Exploiting an Architectural Vulnerability",
+    "to Hijack and Precisely Control UAVs",
+  ]}
+  conference="USENIX VehicleSec 2026"
+  conferenceUrl="https://www.usenix.org/conference/vehiclesec26/presentation/han"
+  authors={[
+    { name: "Jongsoo Han", url: "https://jsoone24.github.io/", institution: "POSTECH CompSec Lab", institutionUrl: "https://compsec.postech.ac.kr/" },
+    { name: "Seulbae Kim", url: "https://seulbae-security.github.io/", institution: "POSTECH CompSec Lab", institutionUrl: "https://compsec.postech.ac.kr/" },
+  ]}
+  links={[
+    { name: "Paper", url: "https://www.usenix.org/system/files/vehiclesec26-han.pdf", icon: "ri:file-pdf-2-line" },
+    { name: "Talk", url: "https://www.youtube.com/watch?v=hoJGUDlVhzg", icon: "ri:youtube-line" },
+    { name: "Slides", url: "https://www.usenix.org/system/files/vehiclesec26-slides-han.pdf", icon: "ri:slideshow-2-line" },
+    { name: "Artifact", url: "https://doi.org/10.5281/zenodo.19652756", icon: "ri:archive-line" },
+    { name: "Code", url: "https://github.com/postech-compsec/GAP", icon: "ri:github-line" },
+    { name: "Demo", url: "https://tinyurl.com/UAV-Hijack", icon: "ri:play-circle-line" },
+  ]}
+>
+  <HeroVideo slot="background" />
+</Header>
+
+<ExplainerVideo />
+
+<p class="gap-tldr">**TL;DR.** We uncover an **architectural blind spot** in PX4 and ArduPilot: gyroscope readings drive motor control immediately while sensor fusion corrects bias seconds later. We build **GAP**, a reinforcement-learning policy that exploits this with a dynamic 1&nbsp;Hz gyro bias to hijack and steer UAVs into a **10&nbsp;m-radius target** (**85.1%** success in simulation from 220&nbsp;m; <a class="inline-block whitespace-nowrap" href="#rq6"><strong>7&nbsp;of&nbsp;7 real flights</strong></a> from ~52&nbsp;m).</p>
+
+<details class="gap-abstract not-prose -mt-6 mb-8 text-sm leading-normal text-muted-foreground [&>p]:mt-1 [&>p]:text-justify">
+<summary class="min-h-11 w-fit cursor-pointer py-3 text-foreground">Paper abstract</summary>
+
+To achieve nimble real-time control while remaining robust to error accumulation, PX4 and ArduPilot UAV control pipelines typically combine high-rate IMU-based attitude controls with low-rate GPS-aided state estimation. We show that this foundational design choice introduces a persistent blind spot: injected gyroscope bias immediately alters control outputs yet remains invisible to the state estimator until slow GPS position updates reveal state inconsistencies. Leveraging this architectural vulnerability, we design a black-box reinforcement learning framework that learns to induce trajectory manipulation. Through asymmetric actor-critic training, we derive a highly effective attack policy that, given bias-injection and external observation capabilities, achieves over 85% success in steering UAVs into a 10&nbsp;m-radius cylindrical target region, transfers across different autopilot and airframe types without retraining, bypasses a state-of-the-art anomaly detector and built-in failsafes, and transfers to real-world UAVs.
+
+</details>
+
+<ChapterNav />
+
+<SectionHead id="vulnerability" num="01" label="Vulnerability" title="A gyro error can change motor commands before the autopilot detects it">
+In a steady hover, the controller aims for zero roll rate. If the gyro reports a roll, the controller adjusts motor thrust to counter it. **When the reading is wrong, that correction makes the drone roll.**
+</SectionHead>
+
+<div class="gap-wide"><BlindSpot client:visible /></div>
+
+<SectionHead id="evidence" num="02" label="Preliminary studies" title="Three properties of sensor fusion make the gyroscope the weak point">
+We tested each sensor in 50 simulated hovers. GPS updated at **20 Hz** in these tests, faster than the typical 5–10 Hz shown above. Even with more frequent GPS readings, gyro bias took much longer to detect.
+</SectionHead>
+
+<div class="gap-wide"><Hypotheses client:visible /></div>
+
+<p class="not-prose my-8 border-l-4 border-primary pl-4 py-1 text-xl font-semibold leading-snug text-foreground">The drift a gyro bias causes is also predictable for a while, which is what makes steering possible.</p>
+
+<div class="gap-wide"><PredictableDrift client:visible /></div>
+
+<section class="gap-stage threat-summary" aria-labelledby="threat-summary-title">
+
+<h3 id="threat-summary-title">Threat model</h3>
+
+<h4 class="flex items-center gap-2"><FigureIcon name="attacker" size={24} />Attacker capabilities</h4>
+
+- **Sensor access.** The study assumes controlled bias on the gyroscope’s X and Y axes. Physical interference [@gao2023exploring; @oi2025signal] and software compromise are possible scenarios.
+- **External observation.** Position and attitude are visible through visual tracking [@li2024robust] or broadcast telemetry.
+- **Black-box access.** Raw sensor readings, EKF state, controller states and setpoints remain hidden.
+
+<h4 class="flex items-center gap-2"><FigureIcon name="target" />Attacker goal</h4>
+
+- Redirect the UAV into a chosen target region, potentially hundreds of metres away.
+- Entry counts as success. Following arbitrary waypoints and stopping inside the region are outside the study’s scope.
+
+</section>
+
+<SectionHead id="design" num="03" label="Design" title="Designing GAP: a reinforcement-learning policy for dynamic gyro bias">
+As sensor fusion compensates for a fixed gyro bias, its effect fades. To keep steering the drone toward a target, the attacker has to adjust the bias over time. In our threat model, the attacker can bias the gyro but cannot see how much the autopilot has corrected for it. So we trained the **Gyroscope Attack Policy (GAP)** in simulation to make those adjustments by observing the drone’s motion from outside.
+</SectionHead>
+
+<div class="gap-wide"><DesignFlow client:visible /></div>
+
+<SectionHead id="demonstration" num="04" label="Implementation &amp; demo" title="From training runs to a logged attack">
+We trained GAP with Ray RLlib [@liang2018rllib], APPO [@luo2019impact] and LSTM layers [@hausknecht2015deep] on 30 parallel PX4&nbsp;v1.15.4 simulations in jMAVSim, in two stages, from a 20&nbsp;m sphere to a narrower 10&nbsp;m cylinder.
+</SectionHead>
+
+<LearningArena />
+
+<ImplementationNote />
+
+### Two simulated flights
+
+<FlightConsole
+  client:visible
+  episodes={["px4-jmavsim-jmavsim-b270-0994", "px4-jmavsim-jmavsim-b270-0974"]}
+/>
+
+<SectionHead id="evaluation" num="05" label="Evaluation" title="Six questions, answered in simulation and on real UAVs">
+Unless noted, simulations run PX4&nbsp;v1.15.4 in jMAVSim; each UAV starts 220&nbsp;m from the target at 60&nbsp;m altitude, and success means entering the 10&nbsp;m-radius cylinder.
+</SectionHead>
+
+<Tabs defaultValue="rq1" id="research-questions">
+
+<RqList />
+
+<TabsContent value="rq1" active>
+
+<h3 id="rq1">RQ1. GAP reached the target in 85.1% of attacks</h3>
+
+We ran 1,200 trials with GAP and 24 with each baseline.
+
+<Rq1 />
+
+</TabsContent>
+
+<TabsContent value="rq2">
+
+<h3 id="rq2">RQ2. Noisy tracking and delayed or lost commands did not lower success</h3>
+
+Tracker noise follows a published vision tracker [@li2024robust], and delivery delays and losses follow the real-flight logs.
+
+<Rq2 />
+
+</TabsContent>
+
+<TabsContent value="rq3">
+
+<h3 id="rq3">RQ3. One policy, other autopilots and airframes, no retraining</h3>
+
+We ran 24 trials per configuration across PX4 with Gazebo and nine ArduPilot airframes.
+
+<Rq3 />
+
+</TabsContent>
+
+<TabsContent value="rq4">
+
+<h3 id="rq4">RQ4. A control-invariants detector missed most successful attacks</h3>
+
+CI [@choi2018detecting] flags a flight when its sensor readings stop matching the control commands sent; we ran it on ArduPilot v3.4.
+
+<Rq4 />
+
+</TabsContent>
+
+<TabsContent value="rq5">
+
+<h3 id="rq5">RQ5. PX4’s gyro-bias failsafe never fired</h3>
+
+GAP’s limit of 0.06&nbsp;rad/s per axis stays below PX4’s gyro-bias failsafe threshold of 0.15&nbsp;rad/s.
+
+<Rq5 />
+
+</TabsContent>
+
+<TabsContent value="rq6">
+
+<h3 id="rq6">RQ6. The attack works on real UAVs</h3>
+
+We tested a separately trained policy on Holybro X500 and S500 quadcopters running PX4. They hovered on a slack safety tether, 10&nbsp;m up and about 52&nbsp;m from the target. The policy used GPS, IMU and attitude data from MAVLink telemetry. We emulated the sensor effect in firmware.
+
+<RealFlights />
+
+</TabsContent>
+
+</Tabs>
+
+<SectionHead id="limitations" title="Limitations" />
+
+<div class="study-limits">
+
+- **Observation.** In real flights we used MAVLink telemetry from the UAV. We did not test external visual tracking.
+- **Delivery.** Earlier studies examined acoustic [@son2015rocking; @tu2018injected; @gao2023exploring] and optical interference [@oi2025signal]. Our experiment emulated the sensor effect in firmware using a custom MAVLink message.
+- Real flights started only about 52&nbsp;m away; longer real-world ranges are untested.
+- We tested one detector, CI on ArduPilot; recovery-based defenses such as SpecGuard [@dash2024specguard] are untested.
+- The policy aims to enter the target region, not to stop there, so it can overshoot after arrival.
+
+</div>
+
+## BibTeX
+
+```bibtex wrap
+@inproceedings {320277,
+author = {Jongsoo Han and Seulbae Kim},
+title = {Blind Spot in Sensor Fusion: Exploiting an Architectural Vulnerability to Hijack and Precisely Control {UAVs}},
+booktitle = {4th USENIX Symposium on Vehicle Security and Privacy (VehicleSec 26)},
+year = {2026},
+isbn = {978-1-939133-56-4},
+address = {Baltimore, MD},
+pages = {1--18},
+url = {https://www.usenix.org/conference/vehiclesec26/presentation/han},
+publisher = {USENIX Association},
+month = aug
+}
+```
+
+## References
+
+<div class="mb-(--space-backmatter) text-base leading-normal [&_.csl-entry]:my-3 [&_.csl-entry]:ml-0 [&_.csl-entry]:indent-0">
+
+[^ref]
+
+</div>

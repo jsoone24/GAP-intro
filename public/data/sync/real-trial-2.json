@@ -1,0 +1,38 @@
+{
+ "video": {
+  "mp4": "media/clips/real-trial-2.mp4",
+  "webm": "media/clips/real-trial-2.webm",
+  "poster": "media/clips/real-trial-2.jpg",
+  "w": 720,
+  "h": 900,
+  "fps": 30,
+  "duration": 18.5
+ },
+ "episode": "real-s500-trial-002",
+ "map": "log_t = (video_t - video_t0) * speed + log_t0",
+ "video_t0": 3.0,
+ "log_t0": 0.0,
+ "speed": 1.0,
+ "cues": [
+  {
+   "video_t": 3.0,
+   "log_t": 0.0,
+   "label": "attack start"
+  },
+  {
+   "video_t": 15.46,
+   "log_t": 12.46,
+   "label": "target reached"
+  }
+ ],
+ "poster_t": 10.98,
+ "log_window": [
+  -3.0,
+  15.5
+ ],
+ "residual_s": 0.04,
+ "omitted_cues": [
+  "lift-off"
+ ],
+ "verified": "No lift-off or landing is in this recording, so the offset comes from the UAV's bearing and elevation in the image against the logged GPS track, in two separate stretches: while the UAV climbs out of the trees (7.56 s) and in open sky during the attack (7.52 s; 7.49 s when the stretch among the trees is included). The chosen offset is 7.52 s; the separate fits are within 0.04 s of it. A sync check (the clip beside the logged distance, ground speed, altitude and track, with a cursor at the mapped log time) was rendered, and its frames at the clip start, at each cue and mid-clip were viewed as a check for gross errors; the residual comes from the agreement between the fits."
+}

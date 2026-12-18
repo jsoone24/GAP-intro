@@ -1,0 +1,56 @@
+{
+  "name": "gap-project-page",
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "explainer": "node scripts/explainer/build.mjs",
+    "predev": "npm run explainer",
+    "prebuild": "npm run explainer",
+    "test": "node scripts/qa/flight-lib-test.mjs && node --test scripts/explainer/check.test.mjs",
+    "test:site": "node scripts/qa/site.mjs",
+    "verify": "npm test && python3 scripts/flight/verify_numbers.py && npm run build"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/react": "^7.1.10",
+    "@iconify-json/ri": "^1.2.3",
+    "@tailwindcss/vite": "^4.3.0",
+    "astro": "^7.5.2",
+    "astro-expressive-code": "^0.44.4",
+    "astro-icon": "^1.1.0",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "rehype-citation": "^2.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwind-variants": "^3.2.2",
+    "tailwindcss": "^4.3.0",
+    "three": "0.182.0",
+    "tw-animate-css": "^1.4.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.9",
+    "@tailwindcss/forms": "^0.5.11",
+    "@tailwindcss/typography": "^0.5.15",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.182.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.0",
+    "typescript": "^5.7.3"
+  },
+  "private": true,
+  "overrides": {
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "^6.1.5"
+    },
+    "svgo": {
+      "css-what": "^8.1.0"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+ "video": {
+  "mp4": "media/clips/real-trial-6.mp4",
+  "webm": "media/clips/real-trial-6.webm",
+  "poster": "media/clips/real-trial-6.jpg",
+  "w": 720,
+  "h": 900,
+  "fps": 30,
+  "duration": 28.267
+ },
+ "episode": "real-s500-trial-006",
+ "map": "log_t = (video_t - video_t0) * speed + log_t0",
+ "video_t0": 3.0,
+ "log_t0": 0.0,
+ "speed": 1.0,
+ "cues": [
+  {
+   "video_t": 3.0,
+   "log_t": 0.0,
+   "label": "attack start"
+  },
+  {
+   "video_t": 25.22,
+   "log_t": 22.22,
+   "label": "target reached"
+  }
+ ],
+ "poster_t": 3.0,
+ "log_window": [
+  -3.0,
+  25.267
+ ],
+ "residual_s": 0.09,
+ "omitted_cues": [
+  "lift-off"
+ ],
+ "verified": "Two independent fits: the UAV's climb in the first 3 s of the recording against the logged altitude (32.09 s; the recording starts just after lift-off) and its bearing and elevation against the logged GPS track during the 18 s wide view of the approach (31.96 s, the sharper fit). They differ by 0.13 s; the chosen offset 32.00 s is within 0.09 s of both. A sync check (the clip beside the logged distance, ground speed, altitude and track, with a cursor at the mapped log time) was rendered, and its frames at the clip start, at each cue and mid-clip were viewed as a check for gross errors; the residual comes from the agreement between the fits."
+}

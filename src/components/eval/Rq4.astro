@@ -1,0 +1,169 @@
+---
+// RQ4: GAP against the control-invariants (CI) detector on ArduPilot v3.4, by approach direction.
+// A clock dial with the 24 attacks (two trials at each of the 12 clock positions; inner ring trial
+// 1, outer ring trial 2): ink dot = reached the target, open grey ring = missed, heavy ink ring = a
+// successful attack CI flagged (crimson stays for the target). Beside it, the two denominators as aligned numbers. "Highlight
+// flagged attacks" (aria-pressed toggle) fades every other mark (a tiny inline script; the figure is complete without it).
+// Counts come from rq4-ci-detector.json; printed rates are the paper's (87.5%, 23.8%).
+import { pct } from "../../lib/gap/format";
+import { CAPTION, LINK_BTN } from "../../lib/gap/ui";
+
+import { r, readPublicJson } from "./data.server";
+
+interface Ep {
+  trial: number;
+  clock: number;
+  ok: { cyl_10m: boolean };
+  detected: { cyl_10m: boolean };
+}
+interface Rq4 {
+  paper: { episodes: number; success_pct_cyl_10m: number; detected_pct_of_successes: number };
+  episodes: Ep[];
+}
+
+const d = readPublicJson<Rq4>("data/corpus/rq4-ci-detector.json");
+const n = d.episodes.length;
+const ok = d.episodes.filter((e) => e.ok.cyl_10m);
+const flagged = ok.filter((e) => e.detected.cyl_10m);
+const clocks = [...new Set(flagged.map((e) => e.clock))].sort((a, b) => a - b);
+const clockText = clocks.length > 1 ? `${clocks.slice(0, -1).join(", ")} and ${clocks[clocks.length - 1]}` : String(clocks[0]);
+
+const R1 = 70;
+const R2 = 96;
+const RL = 120;
+const pos = (clock: number, rad: number) => {
+  const a = (clock % 12) * (Math.PI / 6);
+  return { x: rad * Math.sin(a), y: -rad * Math.cos(a) };
+};
+const marks = d.episodes.map((e) => ({
+  clock: e.clock,
+  trial: e.trial,
+  ...pos(e.clock, e.trial === 1 ? R1 : R2),
+  ok: e.ok.cyl_10m,
+  flag: e.ok.cyl_10m && e.detected.cyl_10m,
+})).sort((left, right) => left.clock - right.clock || left.trial - right.trial);
+const hours = Array.from({ length: 12 }, (_, i) => i + 1);
+const label = `Control-invariants detector by approach direction: ${ok.length} of ${n} attacks reached the target (${pct(d.paper.success_pct_cyl_10m)}); CI flagged ${flagged.length} of those ${ok.length} (${pct(d.paper.detected_pct_of_successes)}), all from ${clockText} o'clock.`;
+---
+
+<figure class="gap-stage not-prose my-8" aria-label="RQ4 results" data-rq4>
+  {/* From 40rem two tracks: the dial, then the stats, whose top sits on the dial's top hour label
+      ("12", 10px under the drawing's top) and whose toggle starts on the numeral column's edge. */}
+  <div class="flex flex-col items-center gap-8 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-x-6 sm:gap-y-0">
+    <svg class="block h-auto mx-auto w-full max-w-[21rem] shrink-0" viewBox="-136 -136 272 272" role="group" aria-label={label}>
+      {
+        hours.map((h) => {
+          const a = pos(h, 22);
+          const b = pos(h, R2 + 12);
+          return <line x1={r(a.x)} y1={r(a.y)} x2={r(b.x)} y2={r(b.y)} class="stroke-gap-rule" stroke-width="1" />;
+        })
+      }
+      <circle r={R1} fill="none" class="stroke-gap-rule" stroke-width="0.75"></circle>
+      <circle r={R2} fill="none" class="stroke-gap-rule" stroke-width="0.75"></circle>
+      <circle r="10" class="fill-gap-target/15 stroke-gap-target" stroke-width="1.5"></circle>
+      {
+        hours.map((h) => {
+          const p = pos(h, RL);
+          const hot = clocks.includes(h);
+          return (
+            <text
+              x={r(p.x)}
+              y={r(p.y)}
+              dy="0.35em"
+              text-anchor="middle"
+              class:list={["text-xs tabular-nums", hot ? "fill-foreground font-bold" : "fill-muted-foreground"]}
+            >
+              {h}
+            </text>
+          );
+        })
+      }
+      <g data-tip-group>
+        {marks.map((mark) => {
+          const lines = [`${mark.clock} o’clock, trial ${mark.trial}`, mark.ok ? "Reached the target" : "Missed"];
+          if (mark.flag) lines.push("Flagged by CI");
+          return (
+            <g transform={`translate(${r(mark.x)} ${r(mark.y)})`} class:list={["rq4-mark", mark.flag && "rq4-flag"]}
+              data-tip={lines.join("\n")} tabindex="-1" aria-label={lines.join(", ")}>
+              <circle r="12" fill="transparent" />
+              {mark.ok ? <circle r="5.5" class="fill-foreground" /> :
+                <circle r="5" class="fill-background stroke-muted-foreground" stroke-width="1.5" />}
+              {mark.flag && <circle r="10.5" class="stroke-primary-accent fill-none" stroke-width="3.25" />}
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+    <div class="w-full min-w-0 sm:pt-2.5">
+      <p class="mb-2 text-xl font-semibold">CI flagged {flagged.length} of {ok.length} successful flights</p>
+      <p class="mb-4 text-base text-muted-foreground">Of {n} trials, {ok.length} reached the target. The detection rate counts only those {ok.length} flights.</p>
+      <div class="flex h-3 overflow-hidden rounded-sm bg-muted" aria-hidden="true">
+        <span class="bg-primary-accent" style={{width:pct(100*flagged.length/ok.length)}}></span>
+        <span class="flex-1 bg-foreground"></span>
+      </div>
+      <dl class="mt-2 divide-y divide-border text-base">
+        {[
+          ["Flagged by CI",flagged.length,"rq4-ring"],
+          ["Reached without a flag",ok.length-flagged.length,"rq4-solid"],
+          ["Missed the target",n-ok.length,"rq4-open"]
+        ].map(([label,value,style])=>
+          <div class="flex items-center justify-between gap-2 py-2">
+            <dt class="flex items-center gap-2"><span aria-hidden="true" class:list={["rq4-key",style]}/>{label}</dt>
+            <dd class="m-0 font-semibold tabular-nums">{value}{style==="rq4-ring" && " · "+pct(d.paper.detected_pct_of_successes)}</dd>
+          </div>)}
+      </dl>
+      <button type="button" class:list={[LINK_BTN, "rq4-toggle mt-3 -ml-1.5 gap-2"]} aria-pressed="false" data-rq4-toggle
+        ><span class="rq4-box" aria-hidden="true"></span>Highlight flagged attacks</button
+      >
+    </div>
+  </div>
+  <figcaption class={CAPTION}>
+    <ul class="gap-notes">
+      <li>Each of the 12 directions had two trials. The inner ring shows the first and the outer ring shows the second.</li>
+      <li>We tested one configuration with CI enabled on ArduPilot v3.4.</li>
+    </ul>
+  </figcaption>
+</figure>
+
+<style>
+  .rq4-key { width: .75rem; height: .75rem; border-radius: 50%; flex:none; }
+  .rq4-open { border: 1.5px solid var(--muted-foreground); }
+  .rq4-solid, .rq4-ring { background: var(--foreground); }
+  .rq4-ring { border: 2px solid var(--card); outline: 2px solid var(--primary-accent); }
+  [data-rq4] .rq4-mark {
+    transition: opacity var(--motion-base) var(--motion-ease);
+  }
+  [data-rq4][data-only-flagged] .rq4-mark:not(.rq4-flag, :focus-visible) {
+    opacity: 0.12;
+  }
+  /* Pressed state: a check box that fills; the label never changes (no layout shift). */
+  .rq4-box {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex: none;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+    padding: 2px;
+  }
+  .rq4-toggle[aria-pressed="true"] .rq4-box {
+    background: currentColor content-box;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-rq4] .rq4-mark {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { initChartTips } from "../../lib/gap/charttip";
+  initChartTips();
+  document.querySelectorAll<HTMLElement>("[data-rq4]").forEach((fig) => {
+    const btn = fig.querySelector<HTMLButtonElement>("[data-rq4-toggle]");
+    btn?.addEventListener("click", () => {
+      const on = btn.getAttribute("aria-pressed") !== "true";
+      fig.toggleAttribute("data-only-flagged", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+  });
+</script>

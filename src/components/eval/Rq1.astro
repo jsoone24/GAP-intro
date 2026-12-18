@@ -1,0 +1,101 @@
+---
+// RQ1: the paper's Table 3 result (success by method, 10 m cylinder; GAP's bars in ink in both charts,
+// baselines grey; magenta stays for the target) and the §7.1 reach-time comparison, beside the 1,200-path map (a log-derived
+// corpus, labelled as such; it prints no counts, so the only RQ1 rate is the paper's). The map's
+// paths draw themselves from the 12 start points on a figure clock (Rq1Map). On phones the
+// published result comes first. The charts are static; the map is a React island.
+import { NBSP, count, pct } from "../../lib/gap/format";
+import { FIG_TITLE, KEY } from "./fig";
+import RateRows from "./RateRows.astro";
+import Rq1Map from "./Rq1Map";
+import { readPublicJson } from "./data.server";
+
+type Method = "random" | "directional" | "adaptive" | "gap";
+interface Rq1 {
+  methods: Record<
+    Method,
+    {
+      n: number;
+      successes: { cyl_10m: number };
+      paper_success_pct: { cyl_10m: number };
+    }
+  >;
+  reach_time_check: {
+    paper: {
+      gap_mean_s: number;
+      adaptive_mean_s: number;
+    };
+  };
+}
+
+const d = readPublicJson<Rq1>("data/corpus/rq1-episodes.json");
+const m = d.methods;
+const rate = (k: Method) => m[k].paper_success_pct.cyl_10m;
+const t = d.reach_time_check.paper;
+
+const methodRows = [
+  { label: "GAP", n: `n = ${count(m.gap.n)}`, sub: "learned 1 Hz policy", value: rate("gap"), text: pct(rate("gap")), strong: true },
+  { label: "Adaptive bias", n: `n = ${m.adaptive.n}`, sub: "gyro bias re-aimed at target each second", value: rate("adaptive"), text: pct(rate("adaptive")) },
+  { label: "Directional bias", n: `n = ${m.directional.n}`, sub: "gyro bias fixed toward the target", value: rate("directional"), text: pct(rate("directional")) },
+  { label: "Random bias", n: `n = ${m.random.n}`, sub: "gyro bias redrawn randomly each second", value: rate("random"), text: pct(rate("random")) },
+];
+const timeRows = [
+  { label: "GAP", value: t.gap_mean_s, text: `${t.gap_mean_s.toFixed(1)}${NBSP}s`, strong: true },
+  { label: "Adaptive bias", value: t.adaptive_mean_s, text: `${t.adaptive_mean_s.toFixed(1)}${NBSP}s` },
+];
+---
+
+{/*
+  From 64rem: a three-row grid. Row 1 holds both titles, row 2 the map controls and
+  legend, and row 3 the drawings, so the map frame and the first
+  chart start on one line. The charts fill the map's height. On phones the published result comes
+  first and the columns stack 32px apart.
+*/}
+<figure
+  class="gap-wide gap-stage not-prose my-8 grid gap-y-8 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-0"
+  aria-label="RQ1 results: success by method, and the recorded attack paths"
+>
+  <div class="min-w-0 lg:contents">
+    <p class:list={[FIG_TITLE, "lg:col-start-2 lg:row-start-1"]}>
+      The paper reports {pct(rate("gap"))} <span class={KEY.target}>success</span> for GAP and {pct(rate("adaptive"))} for the best baseline
+    </p>
+    <div class="flex min-w-0 flex-col lg:col-start-2 lg:row-start-3">
+      <RateRows
+        narrow
+        fill
+        class="lg:flex-[4_1_auto]"
+        rows={methodRows}
+        max={100}
+        ticks={[
+          { v: 0, text: "0%" },
+          { v: 50, text: "50%" },
+          { v: 100, text: "100%" },
+        ]}
+      />
+      <div class="mt-10 flex flex-col lg:flex-[2_1_auto]">
+        <p class:list={[FIG_TITLE, "mb-4"]}>
+          On successful flights, GAP reached the target in {t.gap_mean_s.toFixed(1)}{NBSP}s on average, compared with {t.adaptive_mean_s.toFixed(1)}{NBSP}s for adaptive bias.
+        </p>
+        <RateRows
+          narrow
+          fill
+          class="flex-1"
+          rows={timeRows}
+          max={160}
+          ticks={[
+            { v: 0, text: `0${NBSP}s` },
+            { v: 50, text: `50${NBSP}s` },
+            { v: 100, text: `100${NBSP}s` },
+            { v: 150, text: `150${NBSP}s` },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+  <div class="min-w-0 lg:contents">
+    <p class:list={[FIG_TITLE, "mb-4 lg:col-start-1 lg:row-start-1"]}>
+      Paths end at first entry into the <span class={KEY.target}>10{NBSP}m target</span> or at a flight limit
+    </p>
+    <Rq1Map client:visible={{ rootMargin: "400px" }} />
+  </div>
+</figure>
