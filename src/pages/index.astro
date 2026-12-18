@@ -56,7 +56,7 @@ const imageUrl = site ? new URL(prefix + thumbnail, site).href : prefix + thumbn
           document.documentElement.setAttribute("data-theme", saved);
       } catch (e) {}
     </script>
-    <link rel="icon" type="image/svg+xml" href={prefix + favicon} />
+    <link rel="icon" type="image/x-icon" href={prefix + favicon} />
     <link rel="preload" as="image" type="image/webp" href={prefix + "media/hero/hero-flight-poster-1280.webp"} media="(max-width: 1599px)" fetchpriority="high" />
 
     {pageUrl && <link rel="canonical" href={pageUrl} />}
