@@ -1,37 +1,39 @@
 # Blind Spot in Sensor Fusion
 
-[Project page](https://jsoone24.github.io/GAP-intro/) · [Paper](https://www.usenix.org/conference/vehiclesec26/presentation/han) · [Research code](https://github.com/postech-compsec/GAP) · [Artifact](https://doi.org/10.5281/zenodo.19652756)
+[Project page](https://jsoone24.github.io/GAP-intro/) · [USENIX VehicleSec 2026](https://www.usenix.org/conference/vehiclesec26/presentation/han) · [Research code](https://github.com/postech-compsec/GAP) · [Artifact](https://doi.org/10.5281/zenodo.19652756)
 
-This repository builds the interactive project page for the USENIX VehicleSec 2026 paper. The site replays recorded flights. It builds from the files in this repository without access to a research drive.
+Jongsoo Han and Seulbae Kim · POSTECH CompSec Lab
+
+Compare a drone’s flight path with the autopilot’s estimate, or replay seven real flights alongside their telemetry. The Astro site includes the replay data, so you can run it without the original logs.
 
 ## Run locally
 
-Use Node.js 24, npm and Python 3. The data checks use the Python standard library.
+Use Node.js 24 and npm. The verification scripts also need Python 3 and its standard library.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Astro prints the local URL. Edit the article in `src/paper.mdx`. After editing the embedded player, run `npm run explainer` and reload the page. Both dev and production builds generate the player automatically on startup.
+Open the URL Astro prints. The `dev` and `build` scripts compile the player automatically. After editing the player during a dev session, run `npm run explainer` and reload the page.
 
-## Where to make changes
+## Where to edit
 
-| Change | Files |
+| What you want to change | Source |
 | --- | --- |
-| Article, links and citations | `src/paper.mdx`, `bibliography.bib` |
-| Page shell, metadata and styling | `src/pages/index.astro`, `src/styles/global.css` |
-| Diagrams and playback controls | `src/components/story/`, `src/components/learning/` |
-| Flight console and shared 3D renderer | `src/components/console/`, `src/lib/flight/` |
-| Evaluation figures and real flights | `src/components/eval/`, `src/components/realflight/` |
-| Explainer timing, captions and mobile layout | `scripts/explainer/shots.js`, `portrait.js`, `entry.jsx` |
-| Player shell and models | `public/explainer-cut/` |
-| Released data and media | `public/data/`, `public/media/` |
-| Tests and deployment | `scripts/qa/`, `scripts/flight/`, `.github/workflows/pages.yml` |
+| Text, resource links and citations | [Article](src/paper.mdx) and [bibliography](bibliography.bib) |
+| Layout, metadata and styles | [Page](src/pages/index.astro), [header](src/components/Header.astro) and [CSS](src/styles/global.css) |
+| Diagrams and training plots | [Story](src/components/story/) and [learning](src/components/learning/) |
+| Flight replay and 3D rendering | [Console](src/components/console/) and [flight utilities](src/lib/flight/) |
+| Research questions and results | [Tabs](src/components/story/RqList.astro), [figures](src/components/eval/) and [real flights](src/components/realflight/) |
+| Explainer timing and captions | [Cue sheet](scripts/explainer/shots.js), [mobile layout](scripts/explainer/portrait.js) and [player logic](scripts/explainer/entry.jsx) |
+| Player assets, recordings and data | [Player](public/explainer-cut/), [media](public/media/) and [data](public/data/) |
 
-Keep the reported paper results and the replay counts distinct. Preserve the data used by each replay when updating its visual presentation. Anything in `public/` is downloadable. Keep raw logs, source video, credentials and private notes outside this repository.
+Edit the [player source](scripts/explainer/) or the [3D model](public/explainer-cut/studio.glb). The build regenerates `movie.js` and `studio.glb.gz`.
 
-## Verify a change
+Report paper results and replay counts separately. Keep each replay within one experimental run. Everything in `public/` is downloadable, so keep raw logs, original footage, credentials and private notes out of the repository.
+
+## Test a change
 
 ```sh
 npm run verify
@@ -39,30 +41,29 @@ npx playwright install chromium --only-shell
 npm run test:site
 ```
 
-The first command runs the data and playback tests, checks Astro types and builds `dist/`. The browser check starts a temporary preview and checks the explainer, charts, tabs and real-flight viewer at desktop and mobile widths. To use an installed Chrome, run `CHROME_CHANNEL=chrome npm run test:site`.
+`npm run verify` checks the data and playback logic, runs Astro’s type checker and builds `dist/`. The [browser tests](scripts/qa/site.mjs) check a temporary preview at desktop and mobile widths. With Chrome installed, skip the Chromium download and run `CHROME_CHANNEL=chrome npm run test:site`.
 
-To reproduce the Pages path locally, set these variables before running the checks in the same shell.
+To reproduce the GitHub Pages path, export these variables before building and testing.
 
 ```sh
 export SITE_URL=https://jsoone24.github.io
 export SITE_BASE=/GAP-intro/
-npm run verify
-npm run test:site
-npm run preview
 ```
 
-Use `import.meta.env.BASE_URL` for page assets and `flightDataUrl()` for browser requests under `data/`. Files inside the player resolve relative to `explainer-cut/player.html`. The build generates `movie.js` and `studio.glb.gz`. Do not edit these generated files.
+Use `import.meta.env.BASE_URL` for page assets and `flightDataUrl()` for requests under `data/`. The embedded player resolves files relative to `explainer-cut/player.html`.
 
 ## Publish
 
-Pull requests targeting `main` run verification without deployment permissions. A push to `main` publishes the verified build to GitHub Pages. You can also run [the workflow](https://github.com/jsoone24/GAP-intro/actions/workflows/pages.yml) manually on `main`. Keep Settings → Pages → Source set to GitHub Actions.
+[GitHub Actions](.github/workflows/pages.yml) checks pull requests targeting `main`. A push to `main` publishes the site after the checks pass. Keep **Settings → Pages → Source** set to **GitHub Actions**. To redeploy, [run the workflow](https://github.com/jsoone24/GAP-intro/actions/workflows/pages.yml) on `main`. To roll back, revert the change and push the revert.
 
-To check the deployed page, run `npm run test:site -- https://jsoone24.github.io/GAP-intro/`. If a later change causes a regression, revert that change on `main` and push. The workflow rebuilds and deploys the restored version.
+Check the published page with `npm run test:site -- https://jsoone24.github.io/GAP-intro/`.
 
-The page uses [Roman Hauksson-Neill’s academic project template](https://research-template.roman.technology), swisstopo terrain and OpenStreetMap data. Preserve the credits in the page and maps.
+## Theme and analytics
 
-## Theme and traffic
+The site defaults to light mode and remembers theme changes. In GA4, filter by page path `/GAP-intro/` to see GAP visits.
 
-The page starts in light mode. A manual theme selection is saved in the browser.
+The workflow reads the repository variable `GA_MEASUREMENT_ID`. [Analytics.astro](src/components/Analytics.astro) loads the tag only on the public page. It sends the canonical URL without query parameters or fragments and only the origin of the referring page. Local previews, embedded players and automated browser checks skip the tag. To disable analytics, remove the variable and redeploy. Keep the [privacy notice](https://jsoone24.github.io/privacy/) up to date.
 
-The Pages workflow reads the repository variable `GA_MEASUREMENT_ID`. The tag loads on the canonical production URL only. To see this page separately in the shared GA4 property, filter by the path `/GAP-intro/`. The page sends the canonical page location without the query or fragment and uses only the referring origin. Local previews and automated checks do not load the tag. To disable analytics, remove the variable and run the workflow again. Keep the [privacy notice](https://jsoone24.github.io/privacy/) current.
+## Credits
+
+The site uses [Roman Hauksson-Neill’s Academic Project Page Template](https://research-template.roman.technology/), terrain from swisstopo and map data from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Keep the credits visible when changing the maps or page layout.

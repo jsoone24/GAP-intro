@@ -1,1 +1,1 @@
-Put custom SVG icons here. The header and theme switch use the Remix Icon collection via astro-icon.
+Place custom SVG icons in this directory. The [header](../components/Header.astro) and [theme switch](../components/ThemeToggle.astro) use Remix Icon through `astro-icon`. To change a paper resource icon, edit its `ri:` name in [paper.mdx](../paper.mdx).
