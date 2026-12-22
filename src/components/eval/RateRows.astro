@@ -162,7 +162,7 @@ const hideStacked = narrow ? "max-[30rem]:hidden" : "max-[40rem]:hidden";
                 class:list={[
                   "absolute top-1/2 left-0 h-2.5 -translate-y-1/2",
                   fill && "lg:h-3.5",
-                  row.tone === "target" ? "bg-gap-target" : row.strong ? "bg-foreground" : "bg-muted-foreground",
+                  row.tone === "target" || row.strong ? "bg-gap-target" : "bg-muted-foreground",
                 ]}
                 style={`width:max(1px, ${at(row.value)})`}
               />

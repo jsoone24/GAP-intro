@@ -25,8 +25,12 @@
 <button id="play" aria-label="Pause">Ⅱ</button><span id="time"></span>
 <div id="rail"><input id="bar" type="range" min="0" value="0" max="158" step="0.01" aria-label="Movie time"><div id="ticks"></div></div>
 <button id="restart" aria-label="Restart">↺</button><button id="rate">1×</button><button id="full" aria-label="Full screen">⛶</button></div>
-<nav id="nav" aria-label="Explainer chapters"></nav></footer>
-<div id="loading" role="status">Loading flight…</div></main>
+<div id="chapters">
+  <button id="earlier" aria-label="Show earlier chapters" disabled>‹</button>
+  <nav id="nav" aria-label="Explainer chapters"></nav>
+  <button id="later" aria-label="Show later chapters">›</button>
+</div></footer>
+<div id="loading" role="status"><div class="poster"></div><span>Loading flight…</span></div></main>
 <script>
 (()=>{
  const wrap=document.getElementById('stage-wrap'),film=document.getElementById('film')
@@ -58,7 +62,7 @@
    const retry=document.createElement("button");
    retry.textContent="Reload player";
    retry.onclick=()=>location.reload();
-   waiting.replaceChildren("Still loading the 3D flight.",retry);
+   waiting.querySelector("span").replaceChildren("Still loading the 3D flight.",retry);
  },19000);
 </script>
 <script type="module" src="movie.js"></script></body></html>

@@ -113,7 +113,7 @@ export default function TrackPanel({ ep, clock, win, started, others, label }: P
       sampleAt(ep, Math.min(t, sel.entry), s);
       marker.setAttribute("cx", String(r1(map.X(s.true.x))));
       marker.setAttribute("cy", String(r1(map.Y(s.true.y))));
-      marker.setAttribute("fill", reached ? "#dc2626" : "var(--gap-true)");
+      marker.setAttribute("fill", reached ? "var(--gap-target)" : "var(--gap-true)");
       marker.setAttribute("r", reached ? "5.5" : "4.5");
       marker.removeAttribute("visibility");
     };

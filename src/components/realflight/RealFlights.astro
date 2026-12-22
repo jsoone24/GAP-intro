@@ -11,7 +11,6 @@ import { CLIP_TEXT, EPISODE_ID, TABLE6 } from "./table6";
 import type { ClipInfo, TrialInfo } from "./types";
 import { TABLE6_MEAN } from "./table6";
 import { FOCUS } from "../../lib/gap/ui";
-import { FIG_TITLE, KEY } from "../eval/fig";
 
 interface Props {
   /** Trial shown first (1 to 7). */
@@ -111,16 +110,11 @@ const trials: TrialInfo[] = TABLE6.map((row) => {
 });
 ---
 
-<div class="gap-wide not-prose mt-6">
-  <p class={FIG_TITLE}>
-    In every trial the policy steered the UAV into the <span class={KEY.target}>10&nbsp;m target</span>
-  </p>
-</div>
 <RealFlightPlayer client:visible trials={trials} initial={initial} />
 <div class="gap-wide not-prose mb-10">
   <details class="mt-3">
     <summary class:list={["text-foreground cursor-pointer py-3 text-sm", FOCUS]}>
-      All seven trials: 7 of 7 reached the target, in {TABLE6_MEAN.time.toFixed(1)}&nbsp;s on average over a {TABLE6_MEAN.pathLen.toFixed(1)}&nbsp;m path
+      All seven trials · {TABLE6_MEAN.time.toFixed(1)}&nbsp;s mean time to target · {TABLE6_MEAN.pathLen.toFixed(1)}&nbsp;m mean path length
     </summary>
     <RealFlightTable />
   </details>

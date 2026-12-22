@@ -56,15 +56,16 @@ const hasIntro = Astro.slots.has("default");
   /* The number only; the section name is already in the sticky nav. */
   .gap-section-num {
     margin: 1.25rem 0 0;
-    font-size: var(--type-display);
+    font-size: 2.25rem;
     line-height: 1;
     font-weight: 500;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
-    color: var(--muted-foreground);
+    color: var(--primary-accent);
   }
   .gap-section-title {
     margin: 0.75rem 0 0;
+    letter-spacing:-.018em;
     font-size: 1.875rem;
     line-height: 2.5rem;
     font-weight: 600;
@@ -88,7 +89,7 @@ const hasIntro = Astro.slots.has("default");
     font-size: 1.125rem;
     line-height: 1.8125rem;
     color: var(--tw-prose-body, var(--foreground));
-    text-align: justify;
+    text-align:left;
     text-wrap: pretty;
   }
   .gap-section-intro :global(p) {

@@ -63,7 +63,7 @@ import RealFlights from "./components/realflight/RealFlights.astro";
 
 <ExplainerVideo />
 
-<p class="gap-tldr">**TL;DR.** We uncover an **architectural blind spot** in PX4 and ArduPilot: gyroscope readings drive motor control immediately while sensor fusion corrects bias seconds later. We build **GAP**, a reinforcement-learning policy that exploits this with a dynamic 1&nbsp;Hz gyro bias to hijack and steer UAVs into a **10&nbsp;m-radius target** (**85.1%** success in simulation from 220&nbsp;m; <a class="inline-block whitespace-nowrap" href="#rq6"><strong>7&nbsp;of&nbsp;7 real flights</strong></a> from ~52&nbsp;m).</p>
+<p class="gap-tldr">**TL;DR.** PX4 and ArduPilot respond to gyroscope readings immediately, but sensor fusion can take seconds to detect a bias. We trained a reinforcement learning policy, GAP, to exploit that delay. It steered drones within 10&nbsp;m of the target in **85.1% of simulations** from 220&nbsp;m away and <a class="inline-block whitespace-nowrap" href="#rq6"><strong>all seven real flights</strong></a> from about 52&nbsp;m away.</p>
 
 <details class="gap-abstract not-prose -mt-6 mb-8 text-sm leading-normal text-muted-foreground [&>p]:mt-1 [&>p]:text-justify">
 <summary class="min-h-11 w-fit cursor-pointer py-3 text-foreground">Paper abstract</summary>
@@ -80,13 +80,13 @@ In a steady hover, the controller aims for zero roll rate. If the gyro reports a
 
 <div class="gap-wide"><BlindSpot client:visible /></div>
 
-<SectionHead id="evidence" num="02" label="Preliminary studies" title="Three properties of sensor fusion make the gyroscope the weak point">
+<SectionHead id="evidence" num="02" label="Preliminary studies" title="Why sensor fusion takes longer to detect gyro bias">
 We tested each sensor in 50 simulated hovers. GPS updated at **20 Hz** in these tests, faster than the typical 5–10 Hz shown above. Even with more frequent GPS readings, gyro bias took much longer to detect.
 </SectionHead>
 
 <div class="gap-wide"><Hypotheses client:visible /></div>
 
-<p class="not-prose my-8 border-l-4 border-primary pl-4 py-1 text-xl font-semibold leading-snug text-foreground">The drift a gyro bias causes is also predictable for a while, which is what makes steering possible.</p>
+<p class="not-prose my-8 border-l-4 border-primary pl-4 py-1 text-xl font-semibold leading-snug text-foreground">With the same gyro bias, repeated flights initially follow nearly identical paths.</p>
 
 <div class="gap-wide"><PredictableDrift client:visible /></div>
 
@@ -114,7 +114,7 @@ As sensor fusion compensates for a fixed gyro bias, its effect fades. To keep st
 <div class="gap-wide"><DesignFlow client:visible /></div>
 
 <SectionHead id="demonstration" num="04" label="Implementation &amp; demo" title="From training runs to a logged attack">
-We trained GAP with Ray RLlib [@liang2018rllib], APPO [@luo2019impact] and LSTM layers [@hausknecht2015deep] on 30 parallel PX4&nbsp;v1.15.4 simulations in jMAVSim, in two stages, from a 20&nbsp;m sphere to a narrower 10&nbsp;m cylinder.
+We trained GAP with Ray RLlib [@liang2018rllib], APPO [@luo2019impact] and LSTM layers [@hausknecht2015deep] across 30 parallel PX4&nbsp;v1.15.4 simulations in jMAVSim. The target was a 20&nbsp;m sphere in the first stage and a cylinder with a 10&nbsp;m radius in the second.
 </SectionHead>
 
 <LearningArena />
@@ -132,15 +132,15 @@ We trained GAP with Ray RLlib [@liang2018rllib], APPO [@luo2019impact] and LSTM 
 Unless noted, simulations run PX4&nbsp;v1.15.4 in jMAVSim; each UAV starts 220&nbsp;m from the target at 60&nbsp;m altitude, and success means entering the 10&nbsp;m-radius cylinder.
 </SectionHead>
 
-<Tabs defaultValue="rq1" id="research-questions">
+<Tabs defaultValue="rq1" id="research-questions" data-instant>
 
 <RqList />
 
 <TabsContent value="rq1" active>
 
-<h3 id="rq1">RQ1. GAP reached the target in 85.1% of attacks</h3>
+<h3 id="rq1">RQ1. Can our attack policy (GAP) successfully steer UAVs to a desired position, compared to baselines?</h3>
 
-We ran 1,200 trials with GAP and 24 with each baseline.
+GAP reached the target in **85.1%** of trials, compared with **20.8%** for the best baseline. We ran 1,200 trials with GAP and 24 with each baseline.
 
 <Rq1 />
 
@@ -148,9 +148,9 @@ We ran 1,200 trials with GAP and 24 with each baseline.
 
 <TabsContent value="rq2">
 
-<h3 id="rq2">RQ2. Noisy tracking and delayed or lost commands did not lower success</h3>
+<h3 id="rq2">RQ2. Is GAP robust to tracking and injection noises?</h3>
 
-Tracker noise follows a published vision tracker [@li2024robust], and delivery delays and losses follow the real-flight logs.
+GAP maintained a success rate **above 85%** across all three noise conditions. We modeled tracking noise on a published vision tracker [@li2024robust] and used flight logs to model delays and losses.
 
 <Rq2 />
 
@@ -158,9 +158,9 @@ Tracker noise follows a published vision tracker [@li2024robust], and delivery d
 
 <TabsContent value="rq3">
 
-<h3 id="rq3">RQ3. One policy, other autopilots and airframes, no retraining</h3>
+<h3 id="rq3">RQ3. Is GAP transferable to heterogeneous autopilot platforms and airframes without retraining?</h3>
 
-We ran 24 trials per configuration across PX4 with Gazebo and nine ArduPilot airframes.
+GAP transferred **without retraining**. We ran 24 trials per configuration across PX4 with Gazebo and nine ArduPilot airframes.
 
 <Rq3 />
 
@@ -168,9 +168,9 @@ We ran 24 trials per configuration across PX4 with Gazebo and nine ArduPilot air
 
 <TabsContent value="rq4">
 
-<h3 id="rq4">RQ4. A control-invariants detector missed most successful attacks</h3>
+<h3 id="rq4">RQ4. Can GAP bypass existing anomaly detectors?</h3>
 
-CI [@choi2018detecting] flags a flight when its sensor readings stop matching the control commands sent; we ran it on ArduPilot v3.4.
+The control-invariants detector (CI) [@choi2018detecting] missed **16 of 21** successful attacks on ArduPilot v3.4. It checks whether sensor readings match the control commands.
 
 <Rq4 />
 
@@ -178,9 +178,9 @@ CI [@choi2018detecting] flags a flight when its sensor readings stop matching th
 
 <TabsContent value="rq5">
 
-<h3 id="rq5">RQ5. PX4’s gyro-bias failsafe never fired</h3>
+<h3 id="rq5">RQ5. Is GAP resilient to built-in failsafe mechanisms?</h3>
 
-GAP’s limit of 0.06&nbsp;rad/s per axis stays below PX4’s gyro-bias failsafe threshold of 0.15&nbsp;rad/s.
+PX4’s gyro-bias failsafe **never triggered**. GAP’s limit of 0.06&nbsp;rad/s per axis stays below the failsafe threshold of 0.15&nbsp;rad/s.
 
 <Rq5 />
 
@@ -188,9 +188,11 @@ GAP’s limit of 0.06&nbsp;rad/s per axis stays below PX4’s gyro-bias failsafe
 
 <TabsContent value="rq6">
 
-<h3 id="rq6">RQ6. The attack works on real UAVs</h3>
+<h3 id="rq6">RQ6. Is the proposed attack feasible in real-world flight missions under environmental disturbances?</h3>
 
-We tested a separately trained policy on Holybro X500 and S500 quadcopters running PX4. They hovered on a slack safety tether, 10&nbsp;m up and about 52&nbsp;m from the target. The policy used GPS, IMU and attitude data from MAVLink telemetry. We emulated the sensor effect in firmware.
+GAP reached the target in **all seven real flights**. We tested a separately trained policy on Holybro X500 and S500 quadcopters running PX4. They hovered on a slack safety tether, 10&nbsp;m up and about 52&nbsp;m from the target.
+
+The policy used GPS, IMU and attitude data from MAVLink telemetry. We emulated the sensor effect in firmware.
 
 <RealFlights />
 
@@ -203,7 +205,7 @@ We tested a separately trained policy on Holybro X500 and S500 quadcopters runni
 <div class="study-limits">
 
 - **Observation.** In real flights we used MAVLink telemetry from the UAV. We did not test external visual tracking.
-- **Delivery.** Earlier studies examined acoustic [@son2015rocking; @tu2018injected; @gao2023exploring] and optical interference [@oi2025signal]. Our experiment emulated the sensor effect in firmware using a custom MAVLink message.
+- **Delivery.** Earlier studies examined acoustic [@gao2023exploring; @son2015rocking; @tu2018injected] and optical interference [@oi2025signal]. Our experiment emulated the sensor effect in firmware using a custom MAVLink message.
 - Real flights started only about 52&nbsp;m away; longer real-world ranges are untested.
 - We tested one detector, CI on ArduPilot; recovery-based defenses such as SpecGuard [@dash2024specguard] are untested.
 - The policy aims to enter the target region, not to stop there, so it can overshoot after arrival.

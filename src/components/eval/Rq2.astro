@@ -3,7 +3,7 @@
 // A higher rate under noise is not an improvement: no arrows, no "better" wording.
 import { NBSP, pct } from "../../lib/gap/format";
 import { CAPTION } from "../../lib/gap/ui";
-import { AXIS_TICK, FIG_TITLE, GRID, KEY } from "./fig";
+import { AXIS_TICK, FIG_TITLE, GRID } from "./fig";
 import { readPublicJson } from "./data.server";
 
 type Region = "cyl_20m" | "sph_20m" | "cyl_10m" | "sph_10m";
@@ -42,7 +42,7 @@ const aria = `Success rate on the 10 m cylinder by noise condition, on a 0 to 10
 
 <figure class="gap-stage not-prose my-8" aria-label="RQ2 results">
   <p class:list={[FIG_TITLE, "mb-4"]}>
-    With noise, GAP still <span class={KEY.target}>reached the target</span> in more than 85% of attacks
+    Success rate by noise condition
   </p>
   <div class="grid gap-8 lg:grid-cols-2 lg:items-start">
     <div>

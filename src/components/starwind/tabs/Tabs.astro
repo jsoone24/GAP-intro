@@ -226,7 +226,7 @@ const { defaultValue, syncKey, class: className, ...rest } = Astro.props;
     private activate(value: TabValue, user: boolean): void {
       const oldActiveContent = this.contents.find((panel) => !panel.hidden);
       const newContent = this.valueToContentMap.get(value);
-      if (!user || oldActiveContent === newContent) return this.showTab(value);
+      if (!user || this.tabs.hasAttribute("data-instant") || oldActiveContent === newContent) return this.showTab(value);
       const selection = ++this.selection;
       crossFade([oldActiveContent, newContent], () => {
         if (selection === this.selection) this.showTab(value);

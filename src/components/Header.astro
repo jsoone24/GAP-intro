@@ -1,13 +1,5 @@
 ---
-// The template's header (RomanHauksson/academic-project-astro-template), same skeleton: centred
-// title, authors, affiliation, venue, notes, resource links, optional cover background.
-// Layout details:
-// - Fixed title sizes. Narrow screens balance the title across extra lines.
-// - Compact rhythm: 20px under the title, 8px under the authors, 16px before the links (from 48rem:
-//   16px, 8px, 12px, and 16px before the video, so the whole video frame fits in the first screen).
-// - Resource links: equal ink-filled pills (the template's rounded buttons), icon + text
-//   links, all 44px tall; on phones a 3 x 2 grid.
-// - A link with `hidden: true` is not rendered (the flight-data resource stays hidden).
+// Keep the centered Academic Project Page Template cover and resource order.
 import { Icon } from "astro-icon/components";
 import { FOCUS } from "../lib/gap/ui";
 
@@ -88,7 +80,7 @@ const shown = (links ?? []).filter((l) => !l.hidden);
   <div
     class:list={[
       "relative z-10 mx-auto flex max-w-[72rem] flex-col items-center px-4 text-center",
-      hasBackground && "text-white prose-headings:text-white [text-shadow:0_0_8px_rgba(0,0,0,0.6)]",
+      hasBackground && "text-white prose-headings:text-white",
     ]}
   >
     <h1 class="gap-title">
@@ -157,194 +149,78 @@ const shown = (links ?? []).filter((l) => !l.hidden);
     }
   </div>
   {hasBackground && <button type="button" data-cover-toggle aria-label="Pause background video"
-    class="absolute bottom-2 right-2 z-20 flex size-11 cursor-pointer items-center justify-center rounded-full bg-black/60 text-base text-white hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-white max-sm:bottom-auto max-sm:top-2 max-sm:left-2">Ⅱ</button>}
+    class="absolute bottom-2 right-2 z-20 flex size-11 cursor-pointer items-center justify-center rounded-full bg-black/60 text-base text-white hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-white max-sm:bottom-auto max-sm:top-3 max-sm:left-3">
+    <Icon name="ri:pause-fill" class="size-5 pause" aria-hidden="true" />
+    <Icon name="ri:play-fill" class="size-5 resume" aria-hidden="true" />
+  </button>}
 </header>
 
 <style>
-  .gap-header {
-    margin-bottom: 1.5rem; /* 24px before the video */
-  }
-  .gap-title {
-    margin: 0;
-    font-size: var(--type-display);
-    line-height: 1.0833;
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--foreground);
-  }
-  .gap-header[data-cover] .gap-title {
-    color: inherit;
-  }
-  .gap-title-line {
-    display: block;
-    white-space: nowrap;
-  }
-  /* Author, lab and venue links: the text keeps its colour; a quiet underline marks it as a link. */
-  .gap-head-link {
-    color: inherit;
-    text-decoration-line: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.25em;
-    text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
-    transition: text-decoration-color 160ms ease-out;
-  }
-  .gap-head-link:hover {
-    text-decoration-color: currentColor;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .gap-head-link { transition: none; }
-  }
-  /* With a cover: the cover starts at the very top (under the page's top padding) and the
-     header keeps its compact rhythm, so the explainer video below still fits the first screen. */
-  /* One cover gap, used four times: cover top -> title, title -> names, venue -> links,
-     links -> cover bottom. */
   .gap-header-cover {
-    --cover-gap: 2rem;
-    margin-top: -2rem;
-    padding-top: var(--cover-gap);
-    padding-bottom: var(--cover-gap);
-  }
-  @media (min-width: 48rem) {
-    .gap-header-cover {
-      --cover-gap: clamp(1.75rem, 4.2svh, 3.25rem);
-      margin-top: -1.5rem;
-    }
-  }
-  .gap-header.gap-header-cover {
-    margin-bottom: 0;
+    margin-top:-2rem;
+    padding:3.5rem 0 2rem;
+    text-shadow:0 1px 5px rgb(0 0 0 / .35);
   }
   .gap-cover-scrim {
-    background: linear-gradient(to bottom, rgb(0 0 0 / 0.58), rgb(0 0 0 / 0.48) 55%, rgb(0 0 0 / 0.6));
+    background:linear-gradient(to bottom, rgb(10 20 33/.61), rgb(10 20 33/.45) 58%, rgb(8 15 22/.61));
   }
-  .gap-header[data-cover] .gap-venue {
-    color: rgb(255 255 255 / 0.85);
+  .gap-title {
+    margin:0;
+    font-size:clamp(26px,3.05vw,42px);
+    line-height:1.16;
+    font-weight:500;
+    letter-spacing:-.022em;
+    text-wrap:balance;
   }
-  .gap-authors {
-    margin-top: 1.25rem;
+  .gap-title-line {display:block}
+  .gap-title-line:first-child {font-weight:650;font-size:1.19em; margin-bottom:6px}
+  .gap-authors {margin-top:26px;font-weight:550}
+  .gap-venue {display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;color:inherit}
+  .gap-venue>div+div {border-left:1px solid rgb(255 255 255/.55);padding-left:14px}
+  .gap-head-link {color:inherit;text-underline-offset:4px;text-decoration:underline 1px rgb(255 255 255/.38)}
+  .gap-head-link:hover {text-decoration-color:currentColor}
+  .gap-links {display:grid;width:min(100%,46rem);grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:30px}
+  .gap-link {padding-inline:5px;gap:7px;font-weight:550;line-height:1.2;font-size:16px}
+  .gap-link :global(svg){color:var(--primary);width:19px;height:19px}
+  .gap-header a:focus-visible{outline:2px solid white;outline-offset:4px}
+  .gap-header [data-cover-toggle] {background:rgb(10 16 24/.62);right:14px;bottom:14px;}
+  [data-cover-toggle][data-paused=true] :global(.pause),
+  [data-cover-toggle]:not([data-paused=true]) :global(.resume){display:none}
+  @media (hover:hover) {
+    .gap-link:hover {background:#fff2f7;color:#831042}
+    .gap-header [data-cover-toggle]:hover{background:rgb(10 16 24/.84)}
   }
-  .gap-venue {
-    margin-top: 0.5rem;
+  @media(prefers-reduced-motion:no-preference){
+    .gap-link,.gap-head-link{transition:background-color .14s ease-out,color .14s ease-out,text-decoration-color .14s ease-out,transform .12s ease-out}
+    .gap-link:active{transform:scale(.97)}
   }
-  .gap-links {
-    margin-top: 1rem;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.25rem 0.5rem;
+  @media(min-width:48rem){
+    .gap-header-cover {margin-top:-1.5rem;padding:clamp(38px,5svh,60px) 0 clamp(28px,4svh,44px)}
   }
-  .gap-link-quiet {
-    border: 1px solid transparent;
-    text-decoration-line: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: 4px;
-    transition: text-decoration-color 160ms ease;
+  @media(max-width:56rem){
+    .gap-header [data-cover-toggle]{top:10px;left:10px;bottom:auto;right:auto}
   }
-  .gap-link-quiet:hover {
-    text-decoration-color: currentColor;
+  @media(max-width:47.99rem){
+    .gap-links{max-width:28rem;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:22px}
+    .gap-link{font-size:15px;gap:5px}
+    .gap-link :global(svg){width:17px;height:17px}
+    .gap-authors{margin-top:20px;column-gap:1.25rem}
+    .gap-authors>div>div{font-size:18px;line-height:1.4}
+    .gap-title{font-size:clamp(19px,4.95vw,27px);line-height:1.24}
+    .gap-title-line:not(:first-child){display:inline}
+    .gap-title-line:first-child{font-size:clamp(21px,5.55vw,32px);margin-bottom:8px}
+    .gap-venue{margin-top:10px;line-height:1.45;font-size:15px}
   }
-  .gap-link-quiet :global(svg) {
-    color: var(--muted-foreground);
+  @media(max-width:35rem){
+    .gap-venue{flex-direction:column;gap:3px}
+    .gap-venue>div+div{border:none;padding-left:0}
+    .gap-header-cover{padding:58px 0 24px}
   }
-  @media (max-width: 64rem) {
-    .gap-title { font-size: var(--type-section); }
+  @media(max-width:22rem){
+    .gap-link{font-size:14px}
+    .gap-header .gap-venue{font-size:14px}
+    .gap-title-line:first-child{font-size:19px}
+    .gap-authors>div>div{font-size:16px}
   }
-  @media (max-width: 42rem) {
-    .gap-title { font-size: var(--type-title); text-wrap: balance; }
-    .gap-title-line { display:inline; white-space:normal; }
-  }
-  /* Phones: authors on one line, links in a 3 x 2 grid. */
-  @media (max-width: 39.99rem) {
-    .gap-title {
-      line-height: 1.25;
-      padding-top: 0.5rem; /* clear of the theme toggle in the corner */
-    }
-    .gap-authors {
-      flex-wrap: nowrap;
-      column-gap: 1.5rem;
-      margin-top: 0.875rem;
-    }
-    .gap-authors > div > div {
-      font-size: var(--type-body);
-      line-height: 1.5rem;
-    }
-    .gap-venue {
-      margin-top: 0.25rem;
-      font-size: var(--type-note);
-      line-height: 1.375rem;
-    }
-    .gap-links {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      width: 100%;
-      max-width: 22.375rem;
-      gap: 0.5rem;
-    }
-    .gap-link {
-      padding-inline: 0.75rem;
-    }
-    .gap-link-quiet {
-      border-color: var(--border);
-    }
-  }
-  @media (max-width:39.99rem) {
-    .gap-header[data-cover] .gap-links {max-width:100%}
-    .gap-links .gap-link {gap:.375rem;padding-inline:.25rem;font-size:var(--type-label)}
-    .gap-links .gap-link :global(svg){width:1.125rem;height:1.125rem}
-  }
-  @media (max-width:22rem) {
-    .gap-authors {column-gap:.75rem}
-    .gap-authors > div > div {font-size:var(--type-note)}
-  }
-  /* From 48rem: a tighter vertical rhythm so the whole 16:9 video frame (its burned-in caption bar
-     included) fits under the header in the first screen (1440 x 900, DESIGN.md section 1). */
-  @media (min-width: 48rem) {
-    .gap-header {
-      margin-bottom: 1rem;
-    }
-    .gap-authors {
-      margin-top: 1rem;
-    }
-    .gap-links {
-      margin-top: 0.75rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .gap-link-quiet {
-      transition: none;
-    }
-  }
-
-  /* With the cover: title -> names and venue -> links use the cover gap; the lab and venue lines
-     sit closer, as one group under the names. Higher specificity than the compact rules above. */
-  .gap-header[data-cover] .gap-title {
-    padding-top: max(0px, 3.25rem - var(--cover-gap));
-  }
-  .gap-header[data-cover] .gap-authors,
-  .gap-header[data-cover] .gap-links {
-    margin-top: var(--cover-gap);
-  }
-  .gap-header[data-cover] .gap-venue {
-    margin-top: 1.5rem;
-    display: grid;
-    gap: 0.5rem;
-  }
-  @media (max-width: 39.99rem) {
-    .gap-header[data-cover] .gap-venue {
-      margin-top: 1rem;
-      gap: 0.375rem;
-    }
-  }
-
-  /* Make the slotted cover (Picture/Video, or a plain <img>/<video>) fill the header. */
-  .cover :global(:is(picture, img, video)) {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-    object-fit: cover;
-    border-radius: 0;
-  }
+  .cover :global(:is(picture,img,video)){position:absolute;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:0}
 </style>

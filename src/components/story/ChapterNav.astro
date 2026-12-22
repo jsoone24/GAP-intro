@@ -36,7 +36,7 @@ const {
       {
         items.map((it,i) => (
           <li>
-            <a href={`#${it.id}`} aria-label={it.num+" "+it.label} class="gap-chapter" data-short={["Problem","Studies","Design","Demo","Results"][i]} data-target={it.id}>
+            <a href={`#${it.id}`} aria-label={it.num+" "+it.label} class="gap-chapter" data-short={["Vulnerability","Studies","Design","Demo","Evaluation"][i]} data-target={it.id}>
               <span class="gap-chapter-num" data-label={it.num}>{it.num}</span>
               <span class="gap-chapter-label" data-label={it.label}>{it.label}</span>
             </a>
@@ -129,9 +129,9 @@ const {
     visibility: hidden;
   }
   .gap-chapter[aria-current] {
-    color: var(--foreground);
+    color: var(--primary-accent);
     font-weight: 600;
-    box-shadow: inset 0 -2px 0 var(--foreground);
+    box-shadow: inset 0 -2px 0 currentColor;
   }
   @media (max-width: 55rem) {
     .gap-chapters { margin-top:1.25rem }
@@ -142,8 +142,8 @@ const {
     .gap-chapter {width:100%;justify-content:center;font-size:var(--type-label);gap:.25rem}
     .gap-chapter-label {position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
     .gap-chapter[aria-current]::after {content:attr(data-short)}
-    .gap-chapters:not(:has([aria-current])) li:first-child {flex:3.1}
-    .gap-chapters:not(:has([aria-current])) li:first-child a::after {content:attr(data-short)}
+    .gap-chapters:not([data-past]):not(:has([aria-current])) li:first-child {flex:3.1}
+    .gap-chapters:not([data-past]):not(:has([aria-current])) li:first-child a::after {content:attr(data-short)}
   }
 </style>
 
@@ -193,6 +193,7 @@ const {
       const key = id || (after ? "#end" : "#start");
       if (key === current) return;
       current = key;
+      nav.toggleAttribute("data-past",after);
       for (const a of links) {
         if (a.dataset.target === id) a.setAttribute("aria-current", "location");
         else a.removeAttribute("aria-current");

@@ -249,7 +249,7 @@ addEventListener("gap-theme-change", () => {
   }
 });
 
-const flightColour = "#00f8d6";
+const flightColour = "#77b9eb";
 const direct = (e) => {
   if (!window.rigData || window.rigData.e !== e) return;
   const P = palette();
@@ -426,7 +426,7 @@ const direct = (e) => {
     w.future.material.color.set("#aeb5be");
     w.future.material.linewidth = 2.4;
     const markers = w.ticks.material.uniforms;
-    markers.uPast.value.set("#ff821f");
+    markers.uPast.value.set("#ff7f0e");
     markers.uFuture.value.set("#d3d8df");
   }
   w.target.group.visible = !art || k < 0.55;
@@ -786,6 +786,20 @@ for (const [at, name] of chapters) {
   };
   $("#nav").append(b);
 }
+// Page through the chapter strip without seeking or interrupting playback.
+const strip = $("#nav");
+const earlier = $("#earlier"), later = $("#later");
+function syncChapterButtons() {
+  earlier.disabled = strip.scrollLeft <= 1;
+  later.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+}
+function scrollChapters(direction) {
+  strip.scrollBy({ left: direction * (strip.clientWidth + 1) });
+}
+earlier.onclick = () => scrollChapters(-1);
+later.onclick = () => scrollChapters(1);
+strip.addEventListener("scroll", syncChapterButtons);
+new ResizeObserver(syncChapterButtons).observe(strip);
 function paint() {
   const P = palette();
   const i = shots.findLastIndex((q) => t >= q[0]);
@@ -842,6 +856,20 @@ function paint() {
   $("#time").textContent = stamp(pos(t)) + " / " + stamp(duration);
 }
 let visible = true, scrubbing = false;
+let inView = window === parent;
+addEventListener("message", e=>{
+  if(e.origin!==location.origin || e.source!==parent || e.data?.type!=="film-in-view") return;
+  if(inView!==e.data.active) last=0;
+  inView=e.data.active;
+});
+// A deliberate interaction takes precedence until the parent next changes playback focus.
+function focusPlayer() {
+  if(inView) return;
+  inView=true;
+  last=0;
+  parent.postMessage({type:"film-focus"},location.origin);
+}
+for(const name of ["pointerdown","keydown","click"]) document.addEventListener(name,focusPlayer,true);
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
   if (visible) last=0;
@@ -851,6 +879,7 @@ $("#bar").addEventListener("pointerdown", () => { scrubbing=portrait.matches; })
 for(const name of ["pointerup","pointercancel","blur"])
   addEventListener(name, () => { if(scrubbing){ scrubbing=false; last=0; } });
 function tick(now) {
+  if (last && !inView) {last=now;requestAnimationFrame(tick);return;}
   if (last && (!visible || scrubbing || document.hidden || (portrait.matches && now-last<31))) {
     if(!visible || scrubbing || document.hidden) last=now;
     requestAnimationFrame(tick);

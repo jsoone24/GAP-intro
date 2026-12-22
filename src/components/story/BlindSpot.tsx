@@ -10,7 +10,7 @@
 //
 // Motion: one clock (useFigureClock) autoplays through the steps when the figure is visible and
 // pauses off screen; reduced motion rests on the final frame. Frames are painted imperatively (no
-// React render per frame). Two drawings (wide from a 68rem figure, narrow below) share the clock.
+// React render per frame). Two drawings (wide from a 60rem figure, narrow below) share the clock.
 //
 // Scroll mode: on wide, tall screens native scrolling drives three equal stretches of the pinned
 // diagram instead of autoplay. Manual controls take precedence until the next region boundary.
@@ -190,7 +190,7 @@ export default function BlindSpot(props: BlindSpotProps) {
       </div>
 
       {/* steps */}
-      <div role="group" aria-label="Steps" className="grid grid-cols-3 gap-2 @min-[68rem]:gap-3">
+      <div role="group" aria-label="Steps" className="grid grid-cols-3 gap-2 @min-[60rem]:gap-3">
         {STEPS.map((s, i) => (
           <button
             key={i}
@@ -222,28 +222,28 @@ export default function BlindSpot(props: BlindSpotProps) {
                 gap gives 115.3 px columns), so every step is 44 px tall in any state and nothing shifts.
                 Below a 22rem container (320 px screens) "3 Late correction" wraps in every state, so the
                 steps reserve two lines (56 px) instead of overflowing the screen. */}
-            <span className="tabular-nums whitespace-normal @min-[22rem]:whitespace-nowrap @min-[68rem]:whitespace-nowrap @min-[68rem]:text-xs">
+            <span className="tabular-nums whitespace-normal @min-[22rem]:whitespace-nowrap @min-[60rem]:whitespace-nowrap @min-[60rem]:text-xs">
               {/* The name is "Step n of 3: <the label on screen>", so it always contains the visible text. */}
               <span className="sr-only">{`Step ${i + 1} of 3: `}</span>
               <span aria-hidden="true">{i + 1}</span>
-              <span className="@min-[68rem]:hidden">{` ${s.short}`}</span>
-              <span className="hidden @min-[68rem]:inline">{` ${s.title}`}</span>
+              <span className="@min-[60rem]:hidden">{` ${s.short}`}</span>
+              <span className="hidden @min-[60rem]:inline">{` ${s.title}`}</span>
             </span>
           </button>
         ))}
       </div>
       {/* narrow: the full step title under the short labels (same reserved height for every step) */}
-      <p className="mt-2 min-h-[2.75rem] text-base leading-snug font-semibold text-foreground @min-[68rem]:hidden" aria-hidden="true">
+      <p className="mt-2 min-h-[2.75rem] text-base leading-snug font-semibold text-foreground @min-[60rem]:hidden" aria-hidden="true">
         {STEPS[step].narrow}
       </p>
       <p className="sr-only" aria-live="polite">{`Step ${step + 1} of 3: ${STEPS[step].title}`}</p>
 
       {/* drawings */}
       <div className="mt-3">
-        <div className="hidden @min-[68rem]:block">
+        <div className="hidden @min-[60rem]:block">
           <Drawing g={WIDE} reg={regW} label={LABEL} />
         </div>
-        <div className="max-w-[28rem] @min-[68rem]:hidden">
+        <div className="mx-auto max-w-[28rem] @min-[60rem]:hidden">
           <Drawing g={NARROW} reg={regN} label={LABEL} />
         </div>
       </div>

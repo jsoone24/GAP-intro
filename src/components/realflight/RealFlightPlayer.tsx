@@ -54,9 +54,9 @@ function AirframeOutline({ trial, posterTime, started, media }: { trial:number; 
     };
   },[trial,posterTime,started,media]);
   return <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox={"0 0 720 900"} preserveAspectRatio="xMidYMid slice">
-    <path ref={outline} fill="none" stroke="#ffdf33" strokeWidth={trial===3?1.3:1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" style={{filter:"drop-shadow(0 0 1px #151515)"}} />
+    <path ref={outline} fill="none" stroke="#ffaf59" strokeWidth={trial===3?1.3:1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" style={{filter:"drop-shadow(0 0 1px #151515)"}} />
     {trial===3 && <g visibility="hidden">
-      <path d="M-12 -8L-52 -48H-104" stroke="#ffdf33" strokeWidth="3" fill="none"/>
+      <path d="M-12 -8L-52 -48H-104" stroke="#ffaf59" strokeWidth="3" fill="none"/>
       <rect x="-111" y="-85" width="76" height="36" rx="6" fill="#172031" opacity=".92"/>
       <text x="-73" y="-58" textAnchor="middle" fill="white" fontSize="26" fontWeight="600">UAV</text>
     </g>}
@@ -393,7 +393,7 @@ export default function RealFlightPlayer({ trials, initial = 1 }: Props) {
             <span className="text-foreground">Injected bias (rad/s)</span>
             {["x","y"].map((axis,i) => (
               <span key={axis} className="inline-flex items-center gap-1 text-foreground">
-                <svg width="20" height="12" style={{color: i ? "#ff7f0e" : "#1f77b4"}}>
+                <svg width="20" height="12" style={{color: i ? "var(--trace-y)" : "var(--trace-x)"}}>
                   <path d="M0 9H9V3H20" fill="none" stroke="currentColor" strokeWidth="2" />
                   <circle cx="9" cy="3" r="2.5" fill="currentColor" />
                 </svg>

@@ -44,6 +44,13 @@ async function checkPage(browser, width) {
     });
     console.log(`Explainer ready at ${width}px`);
     assert.equal(await page.locator(".csl-entry").count(), 10);
+    const mismatches = await page.locator('a[href^="#bib-"]').evaluateAll(links =>
+      links.filter(link => {
+        const target = document.getElementById(link.hash.slice(1));
+        const label = link.textContent.trim();
+        return !target || (/^\d+$/.test(label) && !target.textContent.trim().startsWith(label + "."));
+      }).map(link => [link.textContent, link.hash]));
+    assert.deepEqual(mismatches, [], "Citation numbers must match their reference links");
     await page.locator(".expressive-code pre").first().waitFor({ state: "attached" });
     for (const name of ["BlindSpot", "Hypotheses", "PredictableDrift", "DesignFlow", "ArenaFigure", "FlightConsole", "Rq1Map"]) {
       await island(name);

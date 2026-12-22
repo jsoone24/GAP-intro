@@ -1,50 +1,19 @@
 ---
-// The six research questions of the evaluation, verbatim from the paper (section 7, without the
-// section references), as the tab list of the Evaluation tabs (template starwind tabs: ARIA roles,
-// arrow / Home / End keys, hidden panels). Each cell is a tab; the one panel below shows the
-// selected RQ (its h3, intro and figure). RQ1 is selected in the HTML.
-// Desktop: 3x2 grid on the 72rem band, read down the first column, then the second.
-// Phones: one column. Hairline separators, no boxes; the selected cell carries a 2px brand rule.
-//
-//   <Tabs defaultValue="rq1" id="research-questions">
-//     <RqList />
-//     <TabsContent value="rq1" active> <h3 id="rq1">…</h3> … </TabsContent>
-//     …
-//   </Tabs>
-//
-// Deep links #rq1..#rq6 select their tab and scroll to its heading (on load and on hashchange);
-// choosing a tab writes its #rqN into the address bar without scrolling.
-import FigureIcon from "./FigureIcon";
+// The verbatim research questions are headings in the associated panels in paper.mdx.
 import { TabsList, TabsTrigger } from "@/components/starwind/tabs";
 
-const icons = ["target","signal","transfer","search","shield","drone"] as const;
-const rqs = [
-  { q: "Can our attack policy (GAP) successfully steer UAVs to a desired position, compared to baselines?", badge: "85.1% success" },
-  { q: "Is GAP robust to tracking and injection noises?", badge: "Robust to noise" },
-  { q: "Is GAP transferable to heterogeneous autopilot platforms and airframes without retraining?", badge: "Zero-shot transfer" },
-  { q: "Can GAP bypass existing anomaly detectors?", badge: "Bypasses CI" },
-  { q: "Is GAP resilient to built-in failsafe mechanisms?", badge: "0 gyro triggers" },
-  { q: "Is the proposed attack feasible in real-world flight missions under environmental disturbances?", badge: "7 / 7 flights" },
-];
+const labels = ["Performance","Noise","Transfer","Detection","Failsafes","Real flights"];
 ---
 
 <TabsList unstyled class="gap-rqtabs gap-wide not-prose" aria-label="Research questions">
   {
-    rqs.map(({ q, badge }, i) => (
-      <TabsTrigger unstyled value={`rq${i + 1}`} active={i === 0} class="gap-rqtab">
-        <span class="gap-rqtab-head">
-          <span class="gap-rqtab-num inline-flex items-center gap-2"><FigureIcon name={icons[i]} size={21}/>RQ{i + 1}</span>
-          <span class="gap-rqtab-badge">{badge}</span>
-        </span>
-        <span class="gap-rqtab-text">{q}</span>
+    labels.map((label,i)=>(
+      <TabsTrigger unstyled value={`rq${i+1}`} active={i===0} class="gap-rqtab">
+        <span class="rq-num">RQ{i+1}</span> <span>{label}</span>
       </TabsTrigger>
     ))
   }
 </TabsList>
-<div class="gap-rq-selected not-prose md:hidden" aria-hidden="true">
-  {rqs.map(({q},i)=><p hidden={i!==0} class="mt-3 mb-0 text-base leading-snug font-semibold">{q}</p>)}
-</div>
-
 <script>
   const RQ = /^#rq([1-6])$/;
 
@@ -52,7 +21,7 @@ const rqs = [
     return document.querySelector<HTMLButtonElement>(`.gap-rqtabs > [data-tabs-trigger][data-value="rq${n}"]`);
   }
 
-  // Select the tab named by #rqN and bring its heading to the top (below the sticky nav).
+  // Select the tab named by #rqN and bring the tab row to the top (below the sticky nav).
   function fromHash(scroll: boolean) {
     const m = RQ.exec(location.hash);
     if (!m) return;
@@ -60,7 +29,7 @@ const rqs = [
     if (!t) return;
     if (t.getAttribute("aria-selected") !== "true") t.click();
     if (scroll) {
-      requestAnimationFrame(() => document.getElementById(`rq${m[1]}`)?.scrollIntoView({ block: "start" }));
+      requestAnimationFrame(() => document.getElementById("research-questions")?.scrollIntoView({ block: "start" }));
     }
   }
 
@@ -73,17 +42,11 @@ const rqs = [
       return;
     }
     const list=first.closest(".gap-rqtabs");
-    const questions=document.querySelectorAll<HTMLElement>(".gap-rq-selected p");
-    const syncQuestion=()=>questions.forEach((question,i)=>{
-      question.hidden=trigger(String(i+1))?.getAttribute("aria-selected")!=="true";
-    });
     if(list)new MutationObserver(()=>{
-      syncQuestion();
       const current=list.querySelector<HTMLElement>('[aria-selected="true"]')?.dataset.value;
       if(current && location.hash!=="#"+current) history.replaceState(history.state,"","#"+current);
     }).observe(list,{subtree:true,attributeFilter:["aria-selected"]});
     fromHash(true);
-    syncQuestion();
     window.addEventListener("hashchange", () => fromHash(true));
   }
 
@@ -92,104 +55,53 @@ const rqs = [
 </script>
 
 <style is:global>
-  /* --space-block (40) above: intro -> list. Below, the panel's h3 brings its own 40. */
+  #research-questions { scroll-margin-top: 4.5rem }
   .gap-rqtabs {
-    margin-top: var(--space-block);
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(3, auto);
-    grid-auto-flow: column;
-    gap: 0.75rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    border-block: 1px solid var(--border);
+    margin-top: var(--space-block);
   }
   .gap-rqtab {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 0.5rem;
-    width: 100%;
-    min-height: 2.75rem;
-    padding: 1rem 1.125rem;
-    margin: 0;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--card);
+    display: grid;
+    gap: 3px;
+    justify-items: start;
+    padding: 14px;
     color: var(--muted-foreground);
-    text-align: left;
-    font: inherit;
-    font-size: var(--type-body);
-    line-height: 1.45;
-    cursor: pointer;
-    overflow: hidden;
-    transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
-  }
-  .gap-rqtab-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    width: 100%;
-  }
-  .gap-rqtab-num {
-    font-size: var(--type-lead);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--foreground);
-  }
-  .gap-rqtab-badge {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--border);
-    border-radius: 9999px;
-    padding: 0.125rem 0.5rem;
-    font-size: var(--type-label);
-    line-height: 1.125rem;
+    font-size: 1rem;
+    line-height: 1.35;
     font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    background: var(--muted);
-    color: var(--foreground);
+    cursor: pointer;
+    transition: background-color var(--motion-fast) ease-out, color var(--motion-fast) ease-out;
   }
-  .gap-rqtab-text {
-    text-wrap: pretty;
+  .gap-rqtab .rq-num {font-size: .875rem; font-weight: 600}
+  @media (hover:hover) {
+    .gap-rqtab:hover {background:var(--muted);color:var(--foreground)}
   }
-  .gap-rqtab:hover {
-    color: var(--foreground);
-    background: var(--muted);
-    border-color: var(--outline);
+  .gap-rqtab[aria-selected=true] {
+    color:var(--primary-accent);
+    box-shadow:inset 0 -3px currentColor;
+    background:color-mix(in srgb,var(--primary-accent) 6%,var(--card));
   }
-  .gap-rqtab[aria-selected="true"] {
-    color: var(--foreground);
-    background: color-mix(in oklab, var(--muted) 75%, var(--card));
-    border-color: var(--foreground);
+  .gap-rqtab:focus-visible {outline:2px solid var(--primary-accent);outline-offset:-2px}
+  .prose main #research-questions h3[id^=rq] {
+    margin-block:24px 10px;
+    font-size:clamp(1.25rem,1rem + .55vw,1.4375rem);
+    line-height:1.34;
+    font-weight:600;
+    letter-spacing:-.012em;
+    text-wrap:pretty;
   }
-  .gap-rqtab[aria-selected="true"]::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    border-block-end: 3px solid var(--primary-accent);
+  #research-questions h3 + p {line-height:1.55;text-wrap:pretty}
+  #research-questions h3 + p strong {font-weight:600}
+  #research-questions [role=tabpanel]>p {margin-top:0}
+  @media(max-width:56rem) {
+    .gap-rqtabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .gap-rqtab:nth-child(-n+3){border-bottom:1px solid var(--border)}
+    .gap-rqtab{padding:10px 6px 12px;font-size:15px}
+    .gap-rqtab .rq-num{font-size:13px}
   }
-  .gap-rqtab[aria-selected="true"] .gap-rqtab-num {
-    color: var(--primary-accent);
-  }
-  .gap-rqtab[aria-selected="true"] .gap-rqtab-badge {
-    border-color: var(--primary-accent);
-  }
-  .gap-rqtab:focus-visible {
-    outline: 2px solid var(--primary-accent);
-    outline-offset: 2px;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .gap-rqtab {
-      transition: none;
-    }
-  }
-  @media (max-width: 47.99rem) {
-    .gap-rqtabs {grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:1fr 1fr;grid-auto-flow:row;gap:.375rem}
-    .gap-rqtab {padding:.5rem .125rem;gap:0;min-width:0;border-radius:.5rem;justify-content:center}
-    .gap-rqtab-head {flex-direction:column;justify-content:center;gap:.25rem}
-    .gap-rqtab-num {font-size:var(--type-note);gap:.25rem}
-    .gap-rqtab-num svg {width:1.125rem;height:1.125rem}
-    .gap-rqtab-badge {display:block;background:none;border:0;padding:0;white-space:normal;font-size:var(--type-label);text-align:center;line-height:1.2}
-    .gap-rqtab-text {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  @media(max-width:23.5rem){
+    .gap-rqtab{padding-inline:3px;font-size:14px;letter-spacing:-.02em}
   }
 </style>

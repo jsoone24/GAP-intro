@@ -751,3 +751,76 @@ html {
   .arena-map text { font-size: 14px; font-weight: 500; }
   .gap-tldr a { text-underline-offset: .18em; }
 }
+
+/* C: keep the template's measure and type, with three semantic hues. */
+html:root {
+  color-scheme:light;
+  --background:#f7f8fa;
+  --primary:#a61955;
+  --primary-accent:#a61955;
+  --gap-target:var(--primary-accent);
+  --trace-x:#1f77b4;
+  --trace-y:#ff7f0e;
+  --gap-estimate:#165e90;
+  --gap-believed:#176a9f;
+  --gap-computed:#a64900;
+  --gap-rule:#dce0e5;
+  --border:#d7dce2;
+  --muted:#eef1f5;
+  --control-border:#797f86;
+  --space-section:3.5rem;
+}
+html:root[data-theme=dark] {
+  color-scheme:dark;
+  --background:#101114;
+  --card:#191a1e;
+  --primary-accent:#ff92b9;
+  --gap-rule:#3a3b40;
+  --border:#393b41;
+  --control-border:#898b94;
+  --muted:#27292f;
+  --trace-x:#77b9eb;
+  --trace-y:#ffad65;
+  --gap-estimate:#96c9ec;
+  --gap-believed:var(--trace-x);
+  --gap-computed:#ffb675;
+}
+#hy-panel-v2,#hy-panel-v3 {--gap-estimate:var(--trace-x);--gap-accel:var(--trace-y)}
+#hy-panel-v2 .stroke-gap-estimate,#hy-panel-v3 .stroke-gap-estimate {stroke:var(--trace-x)}
+#hy-panel-v2 .stroke-gap-accel,#hy-panel-v3 .stroke-gap-accel {stroke:var(--trace-y)}
+.prose main .gap-stage,.prose main :is(#refs,.study-limits),#gap-explainer-box {
+  border-radius:10px;
+  box-shadow:none;
+}
+.prose main :is(.gap-stage,.gap-scrubber,.gap-pill,.gap-rqtab){font-variant-numeric:tabular-nums}
+.prose main :is(.gap-section-intro,.gap-tldr,.gap-abstract) p,
+.prose main p.gap-tldr,.prose main #research-questions [role=tabpanel]>p {
+  text-align:left;
+  text-wrap:pretty;
+}
+.prose main .gap-tldr {line-height:1.6}
+.prose main .gap-tldr>strong:first-child {color:var(--primary-accent)}
+.prose main .gap-stage .gap-pill {border-color:transparent}
+.gap-stage .gap-notes li::marker {color:var(--primary-accent)}
+.prose main .gap-section-head {margin-top:var(--space-section)}
+.prose main .gap-section-rule{border-color:var(--gap-rule)}
+.prose main .gap-section-num span {letter-spacing:.09em}
+.prose main .gap-section-num span:first-child {letter-spacing:-.025em}
+.prose main .gap-stage .gap-scrubber button {border-radius:5px}
+.prose main .gap-stage .gap-scrubber [role=group] button {border-radius:0}
+.prose main .gap-stage .gap-scrubber [role=group] button:first-child {border-radius:5px 0 0 5px}
+.prose main .gap-stage .gap-scrubber [role=group] button:last-child {border-radius:0 5px 5px 0}
+.prose main .gap-stage :is(button,summary):focus-visible {outline:2px solid var(--primary-accent); outline-offset:2px}
+.prose main :is(button,summary,.gap-link){touch-action:manipulation}
+#theme-toggle {background:rgb(10 16 24/.62);border:none;color:white;top:10px;right:14px}
+#theme-toggle:hover {background:rgb(10 16 24/.82)}
+#theme-toggle:focus-visible {outline-color:white}
+@media(max-width:47.99rem){
+  #theme-toggle{right:10px}
+  .prose main .gap-stage .gap-pill {font-size:.8125rem}
+  .prose main .gap-section-head .gap-section-title {font-size:clamp(22px,6vw,26px);line-height:1.25}
+  .prose main .gap-section-intro p,.prose main .gap-tldr {font-size:17px;line-height:1.55}
+  .prose main .gap-stage .gap-notes {font-size:15px}
+  .prose main .gap-rqtabs {margin-top:20px}
+  .prose main #research-questions [role=tabpanel]>p{font-size:16px;line-height:1.55}
+}

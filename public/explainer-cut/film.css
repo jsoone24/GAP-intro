@@ -30,8 +30,9 @@ body main#app{position:fixed;inset:0;margin:0!important;padding:0!important;max-
 #caption{margin:0;flex:0 0 auto;width:100%;max-width:none!important;padding:12px 24px;text-align:center;background:var(--exp-bg);color:var(--exp-fg);border-top:1px solid var(--exp-border);font:500 clamp(15px,1.8vw,28px)/1.3 system-ui;letter-spacing:-.2px;box-sizing:border-box}
 #caption:empty::before{content:"\00a0"}
 #caption em{font-style:normal;font-weight:600}
-#loading{position:absolute;inset:0;background:var(--exp-bg);color:var(--exp-fg);display:grid;place-items:center;font-size:clamp(16px,2vw,26px);pointer-events:none;z-index:20}
-#loading.ready{opacity:0;visibility:hidden;transition:opacity .28s,visibility 0s .3s}
+#loading{position:absolute;inset:0;background:var(--exp-bg);color:var(--exp-fg);display:flex;flex-direction:column;font-size:16px;z-index:20}
+/* Do not crossfade two slightly different sets of telemetry labels. */
+#loading.ready {visibility:hidden;opacity:0}
 footer{flex:0 0 auto;width:100%;background:var(--exp-bg);color:var(--exp-fg);border-top:1px solid var(--exp-border)}
 #row{display:flex;align-items:center;gap:10px;padding:6px 14px;height:56px;box-sizing:border-box}
 button{cursor:pointer;color:var(--exp-fg);font:500 16px system-ui;background:var(--exp-btn-bg);line-height:1;border:1.5px solid var(--exp-btn-border)}
@@ -106,7 +107,40 @@ button:hover{background:var(--exp-btn-hover)}
   #caption{font-size:15px;padding-inline:6px}
 }
 
-#loading {align-content:center;gap:1rem;text-align:center;padding:1rem}
-#loading button {pointer-events:auto;min-height:44px;padding-inline:1rem}
-#loading.ready button {pointer-events:none}
+#loading .poster {
+  aspect-ratio:1600/820; max-height:calc(100% - 90px);
+  background:url("start-dark.webp") center / contain no-repeat;
+}
+html[data-theme="light"] #loading .poster {background-image:url("start-light.webp")}
+#loading span {flex:1;display:grid;place-items:center;align-content:center;gap:6px}
+#loading button {min-height:44px;padding-inline:1rem}
+#loading.ready {pointer-events:none}
+
+@media (max-width:700px) and (min-height:490px) {
+  #loading .poster {aspect-ratio:390/458;background-image:url("phone-dark.webp")}
+  html[data-theme="light"] #loading .poster {background-image:url("phone-light.webp")}
+}
+#chapters {display:flex}
+#nav {min-width:0;flex:1;position:relative}
+#chapters > button {display:none}
+@media (max-width:768px), (max-height:460px) and (orientation:landscape) {
+  #nav {--visible:2;scroll-snap-type:x mandatory}
+  #nav button {flex:0 0 calc((100% + 1px) / var(--visible) - 1px);min-width:0;box-sizing:border-box;padding-inline:5px;align-items:center;flex-direction:column}
+  #chapters > button {display:block;flex:0 0 44px;border:0;border-top:1px solid var(--exp-nav-bg);font-size:24px}
+  #chapters > button:disabled {opacity:.35;cursor:default}
+}
+@media (min-width:352px) {#nav {--visible:3}}
+@media (min-width:460px) {#nav {--visible:4}}
+@media (min-width:560px) {#nav {--visible:5}}
+@media (min-width:660px) {#nav {--visible:6}}
 :focus-visible {outline: 2px solid var(--exp-thumb);outline-offset:-3px}
+:root {--exp-accent:#ff92b9}
+html[data-theme="light"] {--exp-accent:#a61955}
+#nav button.active {color:var(--exp-accent);box-shadow:inset 0 -3px currentColor}
+#row button {border-radius:5px}
+#row #play {background:var(--exp-fg);border-color:var(--exp-fg);color:var(--exp-bg)}
+@media(hover:hover) {#nav button:hover{background:var(--exp-btn-hover)} #row #play:hover{background:var(--exp-accent);color:var(--exp-bg)}}
+@media(prefers-reduced-motion:no-preference){button{transition:color .12s ease-out,background-color .12s ease-out}}
+@media (min-width:769px) and (max-width:980px) {
+  #nav button {padding-inline:4px;align-items:center;font-size:14px}
+}

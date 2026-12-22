@@ -112,14 +112,7 @@ const MEAN: Record<Axis, Pt[]> = {
 
 type Show = "both" | Axis;
 
-/**
- * Series hues for the two bias axes (outside the reserved orange, teal, crimson and grey), as CSS
- * variables set on the figure: --pd-x / --pd-y for lines and markers, --pd-x-text / --pd-y-text
- * for the labels (one step darker in light, lighter in dark, so 13px text clears AA, 4.5:1).
- */
-const PD_VARS =
-  "[--pd-x:#1d4ed8] [--pd-x-text:#1e40af] [--pd-y:#4d7c0f] [--pd-y-text:#3f6212] " +
-  "dark:[--pd-x:#60a5fa] dark:[--pd-x-text:#93c5fd] dark:[--pd-y:#a3e635] dark:[--pd-y-text:#bef264]";
+const PD_VARS = "[--pd-x:var(--trace-x)] [--pd-y:var(--trace-y)] [--pd-x-text:var(--gap-estimate)] [--pd-y-text:var(--gap-computed)]";
 const HUE: Record<
   Axis,
   { stroke: string; fill: string; faint: string; text: { fill: string } }
@@ -226,7 +219,7 @@ function TrackMap({ w, h, live, show, clockT, subscribe }: DrawProps) {
   const [x0, x1] = narrow ? [-330, 40] : (data.view.x as [number, number]);
   const [y0, y1] = data.view.y as [number, number];
   const L = 40;
-  const R = 6;
+  const R = narrow ? 36 : 10;
   const Tp = 22;
   const B = 36;
   const pw = w - L - R;
@@ -267,7 +260,7 @@ function TrackMap({ w, h, live, show, clockT, subscribe }: DrawProps) {
   const fillX = useRef<SVGElement | null>(null);
   const fillY = useRef<SVGElement | null>(null);
   const tickRefs = useRef<(SVGTextElement | null)[]>([]);
-  const ticks = [...AX.x.ticks, ...AX.y.ticks].filter((m) => m.t >= 10);
+  const ticks = [...AX.x.ticks, ...AX.y.ticks].filter((m) => !narrow && m.t >= 10);
 
   useEffect(() => {
     if (!live || !subscribe) return;
@@ -347,7 +340,7 @@ function TrackMap({ w, h, live, show, clockT, subscribe }: DrawProps) {
             }}
           />
           <text
-            x={a === "x" ? sx0 : labX}
+            x={a === "x" ? sx0 : Math.min(labX,w-54)}
             y={a === "x" ? sy0 - 14 : sy0 + 5}
             textAnchor={a === "x" ? "middle" : "start"}
             className={T.label + " font-medium " + T.halo}

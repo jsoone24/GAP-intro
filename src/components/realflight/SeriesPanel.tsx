@@ -39,7 +39,7 @@ interface Lane {
 }
 
 const LIMIT = 0.06;
-const BIAS = { bx: "#1f77b4", by: "#ff7f0e" };
+const BIAS = { bx: "var(--trace-x)", by: "var(--trace-y)" };
 const LANES: Lane[] = [
   { key: "bx", name: "b", sub: "x", unit: "rad/s", lo: -0.075, hi: 0.075, weight: 1.9 },
   { key: "by", name: "b", sub: "y", unit: "rad/s", lo: -0.075, hi: 0.075, weight: 1.9 },
@@ -352,8 +352,8 @@ export default function SeriesPanel({ showEstimate, ep, clock, win, started, lab
             </g>
           ))}
           {/* Figure 8 event lines share their timestamps with the video and scrubber. */}
-          {([[0, w < 380 ? "Start" : "Attack start", "#c43136"],
-             [win.entry, "Target reached", "#278044"]] as const).map(([t, name, color]) =>
+          {([[0, w < 380 ? "Start" : "Attack start", "var(--foreground)"],
+             [win.entry, "Target reached", "var(--gap-target)"]] as const).map(([t, name, color]) =>
             t !== null && <g key={name} fontSize="var(--type-label)" fill={color}>
               <line x1={geo.X(t)} x2={geo.X(t)} y1={PAD_T - 4} y2={geo.bottom} stroke={color} strokeDasharray="5 3" />
               <text x={geo.X(t)} y={12} textAnchor={t === 0 ? "end" : "middle"}>{name}</text>

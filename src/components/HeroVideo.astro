@@ -47,38 +47,65 @@ const dir = `${base}media/hero/`;
   const v = document.querySelector<HTMLVideoElement>("[data-hero-video]");
   if (v) {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    let onScreen = true;
-    v.playbackRate = .75;
-    const control = document.querySelector<HTMLButtonElement>("[data-cover-toggle]");
-    let paused = reduce.matches;
-    const sync = () => {
-      if (control) {
-        control.setAttribute("aria-label",paused?"Play background video":"Pause background video");
-        control.textContent=paused?"▶":"Ⅱ";
+    const film=document.querySelector<HTMLIFrameElement>("#gap-explainer-frame");
+    const control=document.querySelector<HTMLButtonElement>("[data-cover-toggle]");
+    v.playbackRate=.75;
+    let paused=reduce.matches;
+    let filmActive=false;
+    let preferredFilm=false;
+    let inCover=true;
+    const sync=()=>{
+      const stop=paused || filmActive || document.hidden || !inCover;
+      if(control){
+        control.dataset.paused=String(stop);
+        control.setAttribute("aria-label",stop?"Play background video":"Pause background video");
       }
-      if (paused || document.hidden || !onScreen) v.pause();
-      else v.play().catch(() => {});
+      if(stop) v.pause();
+      else v.play().catch(()=>{paused=true;sync()});
     };
-    new IntersectionObserver(([e]) => {
-      onScreen = e.isIntersecting;
+    function focusFilm(active:boolean){
+      filmActive=active;
+      film?.contentWindow?.postMessage({type:"film-in-view",active},location.origin);
       sync();
-    }).observe(v);
-    document.addEventListener("visibilitychange", sync);
-    control?.addEventListener("click",()=>{ paused=!paused; sync(); });
-    reduce.addEventListener("change", ()=>{ paused=reduce.matches; sync(); });
+    }
+    if(film){
+      // Switch only at the reading line. A manual choice holds until it is crossed again.
+      const handoff=()=>{
+        const r=film.getBoundingClientRect();
+        const next=r.top<Math.min(innerHeight*.36,film.offsetHeight*.5) && r.bottom>0;
+        if(next!==preferredFilm){
+          preferredFilm=next;
+          focusFilm(next);
+        }
+      };
+      let pending=false;
+      const schedule=()=>{
+        if(!pending)requestAnimationFrame(()=>{pending=false;handoff()});
+        pending=true;
+      };
+      window.addEventListener("scroll",schedule,{passive:true});
+      window.addEventListener("resize",schedule);
+      new ResizeObserver(schedule).observe(film);
+      film.addEventListener("load",()=>{handoff();focusFilm(preferredFilm)});
+      window.addEventListener("message",e=>{
+        if(e.source===film.contentWindow && e.origin===location.origin && e.data?.type==="film-focus")focusFilm(true);
+      });
+      handoff();
+    }
+    new IntersectionObserver(([e])=>{inCover=e.isIntersecting;sync()}).observe(v);
+    document.addEventListener("visibilitychange",sync);
+    control?.addEventListener("click",()=>{
+      if(filmActive){paused=false;focusFilm(false)}
+      else {paused=!paused;sync()}
+    });
+    reduce.addEventListener("change",()=>{paused=reduce.matches;sync()});
     sync();
   }
 </script>
 
 <style>
-  .gap-hero-video {
-    object-position: 50% 40%;
-    transform: translateX(12%) scale(1.28);
-    transform-origin: center center;
-  }
-  @media (max-width: 640px) {
-    .gap-hero-video {
-      transform: translateX(8%) scale(1.18);
-    }
-  }
+  .gap-hero-video {object-position:50% 45%;transform:translateX(28%) scale(1.58)}
+  @media(max-width:64rem){.gap-hero-video {object-position:50% 39%;transform:translate(27%,8%) scale(1.56)}}
+  @media(max-width:47.99rem){.gap-hero-video {object-position:38% 50%;transform:translate(22%,10%) scale(1.47)}}
+  @media(max-width:31rem){.gap-hero-video {object-position:calc(50% + 18vw) 50%;transform:translate(6%,10%) scale(1.22)}}
 </style>
