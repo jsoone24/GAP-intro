@@ -3,7 +3,7 @@
 // the two curriculum targets, and one flight of the trained policy per direction (1 Hz tracks,
 // linearly interpolated), all on one clock.
 //
-// Motion (useFigureClock: autoplays once at 60% visible, pauses off screen, one figure at a time;
+// Motion (useFigureClock: autoplays once at 60% visible, pauses off screen;
 // reduced motion rests on the last frame):
 //   0-1.8 s   the stage-1 target (20 m sphere) hands over to the stage-2 target (10 m cylinder)
 //   1.8 s on  the 12 flights draw from their start points together, at 8x real time; a UAV turns

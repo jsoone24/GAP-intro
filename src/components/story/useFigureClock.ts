@@ -5,19 +5,11 @@
 // - Pauses while off screen or while the tab is hidden; resumes on return only if it was playing
 //   when it left and the reader has not paused it by hand.
 // - Manual pauses and seeks survive scrolling away and back until the reader presses play.
-// - Page-level coordinator: only one figure autoplays at a time. Starting one (by hand or by
-//   autoplay) pauses any other figure that is currently playing.
+// - Each visible figure plays independently, including adjacent figures on tall screens.
 // - Reduced motion: the clock rests at `restTime` (default: the end, the frame that makes the point);
 //   playback stays available by hand.
 import { useEffect, useEffectEvent, useMemo, useRef, type RefObject } from "react";
 import { SharedClock, prefersReducedMotion } from "../../lib/gap/clock";
-
-const playing = new Set<SharedClock>();
-
-function claim(clock: SharedClock) {
-  for (const other of [...playing]) if (other !== clock) other.pause();
-  playing.add(clock);
-}
 
 interface PlaybackOptions {
   /** Defer the first start until the data is loaded. */
@@ -101,16 +93,12 @@ export function useFigurePlayback(
 
   useEffect(() => {
     const s = state.current;
-    // Track manual pauses and play claims.
+    // An explicit start after inspection allows later offscreen pauses to resume.
     let wasPlaying = clock.playing;
     const offState = clock.subscribeState(() => {
       if (clock.playing && !wasPlaying) {
-        claim(clock);
-        // Any start (button, tab that plays its panel, resume) ends a manual pause or inspection,
-        // so the figure may auto-resume again after the reader scrolls away and back.
         s.userPaused = false;
       }
-      if (!clock.playing) playing.delete(clock);
       wasPlaying = clock.playing;
     });
 
@@ -119,7 +107,9 @@ export function useFigurePlayback(
     // Visible share of what can be on screen at once: the figure, or the viewport when the figure is
     // taller than it. A tall phone figure then autoplays once it covers `threshold` of the viewport.
     const io = new IntersectionObserver(
-      ([e]) => {
+      (entries) => {
+        // Fast scrolling can queue multiple crossings for this figure in one callback.
+        const e = entries[entries.length - 1];
         const vh = e.rootBounds?.height || window.innerHeight || 1;
         const h = e.boundingClientRect.height;
         const vis = e.isIntersecting && h > 0 && e.intersectionRect.height / Math.min(h, vh) >= threshold;
@@ -140,7 +130,6 @@ export function useFigurePlayback(
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
       clock.pause();
-      playing.delete(clock);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clock, threshold]);

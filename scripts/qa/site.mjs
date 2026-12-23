@@ -27,6 +27,19 @@ async function checkAutoplay(page, film) {
   await advancing(bar);
   assert.equal(await page.evaluate(() => scrollY), 0, "Explainer must start before scrolling");
 
+  // On a tall desktop both preliminary studies can be in view at once.
+  const viewport = page.viewportSize();
+  if (viewport.width >= 1200) {
+    await page.setViewportSize({ width: 1504, height: 1542 });
+    const roll = page.locator('astro-island[component-url*="/Hypotheses."] .gap-scrubber input[type="range"]');
+    const drift = page.locator('astro-island[component-url*="/PredictableDrift."] .gap-scrubber input[type="range"]');
+    await reveal(roll);
+    await afterScroll(page);
+    await Promise.all([advancing(roll), advancing(drift)]);
+    console.log("Both visible preliminary studies are playing");
+    await page.setViewportSize(viewport);
+  }
+
   for (const [id, name, target] of [
     [1, "Rq1Map", "canvas"],
     [3, "Rq3Figure", 'svg[aria-label*="flight paths"]'],

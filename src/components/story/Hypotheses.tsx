@@ -5,7 +5,7 @@
 //   V3 indirect observability -> Fig. 4b + Table 1: distance from the hover point
 // Table 1 and how the two biases were sized sit in a collapsed detail.
 //
-// One figure clock (useFigureClock: autoplay when visible, pause off screen, one figure at a time,
+// One figure clock (useFigureClock: autoplay when visible, pause off screen,
 // reduced-motion rest frame) with a saved position per tab. Drawings are SVG painted from
 // clock.subscribe; the server render shows each panel's rest frame in a box of its final size.
 // Place in MDX:  <div class="gap-wide"><Hypotheses client:visible /></div>
