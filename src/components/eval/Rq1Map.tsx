@@ -1,8 +1,8 @@
 // RQ1 map: every attack path of a separate 1,200-episode PX4 + jMAVSim run replayed from its logs (its
 // outcomes are not the RQ1 evaluation) on the OpenStreetMap layer of the simulation area, cropped to
 // the 220 m spawn ring. The paths draw themselves on a figure clock: all 1,200 UAVs leave the 12
-// start points together. Each method plays over ten seconds. At rest (and under reduced motion) the full ensemble shows; the replay never starts on its own. Clicking a start point keeps
-// its 100 paths in focus; a segmented control shows all, reached or missed paths.
+// start points together. Each method plays over ten seconds. Reduced motion shows all paths.
+// Clicking a start point keeps its 100 paths in focus; a segmented control shows all, reached or missed paths.
 // Published rates stay independent: the corpus's own reached / missed split is log-derived, and the only RQ1
 // rate on the page is the paper's (Table 3).
 //
@@ -183,10 +183,9 @@ function MapFigure({ corpus, method, onMethod, geo, failed }: { corpus: Corpus |
   const [outcome, setOutcome] = useState<Outcome>("all");
 
   const frozen = useMemo(frozenFraction, []);
-  // No autoplay: the figure rests on its point (every path drawn to entry or termination); Play replays
-  // the growth from 0 by hand.
   const clock = useFigureClock(rootRef, DUR, {
-    noAutoplay: true,
+    ready: !!corpus,
+    noAutoplay: frozen !== null,
     restTime: frozen !== null ? frozen * DUR : undefined,
   });
 

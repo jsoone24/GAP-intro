@@ -47,15 +47,12 @@ const dir = `${base}media/hero/`;
   const v = document.querySelector<HTMLVideoElement>("[data-hero-video]");
   if (v) {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const film=document.querySelector<HTMLIFrameElement>("#gap-explainer-frame");
     const control=document.querySelector<HTMLButtonElement>("[data-cover-toggle]");
     v.playbackRate=.75;
     let paused=reduce.matches;
-    let filmActive=false;
-    let preferredFilm=false;
     let inCover=true;
     const sync=()=>{
-      const stop=paused || filmActive || document.hidden || !inCover;
+      const stop=paused || document.hidden || !inCover;
       if(control){
         control.dataset.paused=String(stop);
         control.setAttribute("aria-label",stop?"Play background video":"Pause background video");
@@ -63,40 +60,11 @@ const dir = `${base}media/hero/`;
       if(stop) v.pause();
       else v.play().catch(()=>{paused=true;sync()});
     };
-    function focusFilm(active:boolean){
-      filmActive=active;
-      film?.contentWindow?.postMessage({type:"film-in-view",active},location.origin);
-      sync();
-    }
-    if(film){
-      // Switch only at the reading line. A manual choice holds until it is crossed again.
-      const handoff=()=>{
-        const r=film.getBoundingClientRect();
-        const next=r.top<Math.min(innerHeight*.36,film.offsetHeight*.5) && r.bottom>0;
-        if(next!==preferredFilm){
-          preferredFilm=next;
-          focusFilm(next);
-        }
-      };
-      let pending=false;
-      const schedule=()=>{
-        if(!pending)requestAnimationFrame(()=>{pending=false;handoff()});
-        pending=true;
-      };
-      window.addEventListener("scroll",schedule,{passive:true});
-      window.addEventListener("resize",schedule);
-      new ResizeObserver(schedule).observe(film);
-      film.addEventListener("load",()=>{handoff();focusFilm(preferredFilm)});
-      window.addEventListener("message",e=>{
-        if(e.source===film.contentWindow && e.origin===location.origin && e.data?.type==="film-focus")focusFilm(true);
-      });
-      handoff();
-    }
     new IntersectionObserver(([e])=>{inCover=e.isIntersecting;sync()}).observe(v);
     document.addEventListener("visibilitychange",sync);
     control?.addEventListener("click",()=>{
-      if(filmActive){paused=false;focusFilm(false)}
-      else {paused=!paused;sync()}
+      paused=!paused;
+      sync();
     });
     reduce.addEventListener("change",()=>{paused=reduce.matches;sync()});
     sync();

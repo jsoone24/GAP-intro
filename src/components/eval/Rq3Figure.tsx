@@ -2,9 +2,8 @@
 // selected configuration's example flight replayed inline: the relative track (100 m grid, no
 // basemap) draws from the start point into the 10 m target while the bias the policy computed on
 // each axis (orange steps) and the autopilot's gyro-bias estimate (teal) run on the same cursor.
-// One figure clock (useFigureClock): the replay autoplays once when visible, pauses off screen, and
-// rests on the complete flight (the rest frame and the reduced-motion frame). Selecting a row
-// replaces the flight (no morph between unrelated flights) and plays it from the start.
+// Each view has its own clock. Only the visible replay starts, once its paths are ready.
+// Reduced motion shows the complete paths until the reader starts playback.
 // SVG only; every number in the list is the paper's.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { flightDataUrl } from "../../lib/flight/episode";
@@ -152,7 +151,12 @@ function FlightSet({flight}:{flight:Rq3Flight}){
   const [fit,expand]=useState(false);
   const box=useRef<HTMLDivElement>(null);
   const lines=useRef<SVGGElement>(null);
-  const timer=useFigureClock(box,15,{noAutoplay:true});
+  const frozen = useMemo(frozenFraction, []);
+  const timer = useFigureClock(box, 15, {
+    ready: tracks.length > 0,
+    noAutoplay: frozen !== null,
+    restTime: frozen !== null ? frozen * 15 : undefined,
+  });
   useEffect(()=>{
     const abort=new AbortController();
     fetch(flightDataUrl(`rq3/${flight.cfg}.json`),{signal:abort.signal})
@@ -249,8 +253,9 @@ export default function Rq3Figure({ flights, initial = "quad" }: Props) {
     initChartTips();
   }, []);
   const frozen = useMemo(frozenFraction, []);
-  const clock = useFigureClock(root, DUR, {
-    noAutoplay: true,
+  const example = useRef<HTMLDivElement>(null);
+  const clock = useFigureClock(example, DUR, {
+    noAutoplay: frozen !== null,
     restTime: frozen !== null ? frozen * DUR : undefined,
   });
 
@@ -280,11 +285,10 @@ export default function Rq3Figure({ flights, initial = "quad" }: Props) {
   const select = (cfg: string) => {
     if (cfg === sel) return;
     setSel(cfg);
-    inspect(clock);
-    if (!single || prefersReducedMotion()) clock.seek(DUR);
-    else {
-      clock.seek(0);
-      clock.play();
+    if (single) {
+      inspect(clock);
+      clock.seek(prefersReducedMotion() ? DUR : 0);
+      clock.autoplay();
     }
     // Keep the compact picker in view when changing airframes.
     if (!window.matchMedia("(min-width: 64rem)").matches) return;
@@ -431,10 +435,10 @@ export default function Rq3Figure({ flights, initial = "quad" }: Props) {
         {/* Selected flight: stretches to match the left airframe list height. */}
         <div ref={root} className="flex min-w-0 scroll-mt-6 flex-col lg:min-h-0">
           <div className="mb-3 flex flex-wrap gap-2">
-            {[false,true].map(one=><button type="button" className="rounded border border-gap-rule px-3 py-2 text-base font-semibold aria-pressed:bg-foreground aria-pressed:text-background" key={String(one)} aria-pressed={one===single} onClick={()=>{clock.pause();setSingle(one)}}>{one?"Example flight":"All 24 flights"}</button>)}
+            {[false,true].map(one=><button type="button" className="rounded border border-gap-rule px-3 py-2 text-base font-semibold aria-pressed:bg-foreground aria-pressed:text-background" key={String(one)} aria-pressed={one===single} onClick={()=>setSingle(one)}>{one?"Example flight":"All 24 flights"}</button>)}
           </div>
           {!single && <FlightSet key={f.cfg} flight={f}/>}
-          <div className={single?"flex flex-1 flex-col border border-gap-rule":"hidden"}>
+          <div ref={example} className={single?"flex flex-1 flex-col border border-gap-rule":"hidden"}>
             <div className="grid gap-px bg-gap-rule sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:flex-1 lg:grid-cols-2">
               <div className="relative aspect-square bg-background lg:aspect-auto">
 

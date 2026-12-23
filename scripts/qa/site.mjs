@@ -8,15 +8,76 @@ const base = process.env.SITE_BASE || "/";
 const server = live ? null : await preview({ server: { host: "127.0.0.1" } });
 const url = new URL(live || `http://127.0.0.1:${server.port}${base}`);
 
-async function checkPage(browser, width) {
+const reveal = locator => locator.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+
+// A "Pause" label alone doesn't prove the playhead is actually advancing.
+async function advancing(slider) {
+  const handle = await slider.elementHandle();
+  const frame = await handle.ownerFrame();
+  const start = await slider.evaluate(el => el.valueAsNumber);
+  await frame.waitForFunction(({ el, start }) => el.valueAsNumber > start + 0.2, { el: handle, start }, { timeout: 15000 });
+}
+
+// Give intersection observers a rendering cycle to process the scroll.
+const afterScroll = page => page.evaluate(() => new Promise(resolve =>
+  requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+async function checkAutoplay(page, film) {
+  const bar = film.locator("#bar");
+  await advancing(bar);
+  assert.equal(await page.evaluate(() => scrollY), 0, "Explainer must start before scrolling");
+
+  for (const [id, name, target] of [
+    [1, "Rq1Map", "canvas"],
+    [3, "Rq3Figure", 'svg[aria-label*="flight paths"]'],
+    [6, "RealFlightPlayer", "video"],
+  ]) {
+    if (id !== 1) await page.locator(`.gap-rqtabs > [data-value="rq${id}"]`).click();
+    const player = page.locator(`astro-island[component-url*="/${name}."]`);
+    const view = player.locator(target).first();
+    await reveal(view);
+    const slider = player.locator('input[type="range"]:visible').first();
+    await player.locator('.gap-scrubber button[aria-label^="Pause"]').waitFor({ timeout: 20000 });
+    await advancing(slider);
+    if (id === 6) {
+      await page.waitForFunction(() => {
+        const v = document.querySelector(".rf-views video");
+        return v && !v.paused && v.currentTime > 0.2;
+      }, null, { timeout: 15000 });
+    }
+    console.log(`RQ${id} playback verified`);
+
+    if (id === 1) {
+      const paused = await bar.inputValue();
+      await reveal(page.locator("footer"));
+      await player.locator('.gap-scrubber button[aria-label^="Play "]').waitFor();
+      await reveal(view);
+      await advancing(slider);
+      assert.equal(await bar.inputValue(), paused, "Offscreen explainer advanced");
+      await player.locator('.gap-scrubber button[aria-label^="Pause"]').evaluate(el => el.click());
+      const stopped = await slider.inputValue();
+      await reveal(page.locator("footer"));
+      await afterScroll(page);
+      await reveal(view);
+      await afterScroll(page);
+      assert.equal(await slider.inputValue(), stopped, "Manual pause lost on re-entry");
+    }
+    if (id === 3) {
+      await player.getByRole("button", { name: "Example flight", exact: true }).click();
+      await reveal(player.locator(".gap-scrubber:visible").locator(".."));
+      await advancing(slider);
+    }
+  }
+}
+
+async function checkPage(browser, width, reducedMotion) {
   const mobile = width < 600;
   const page = await browser.newPage({
     viewport: { width, height: mobile ? 844 : 960 },
-    isMobile: mobile, hasTouch: mobile, reducedMotion: "reduce", colorScheme: "dark",
+    isMobile: mobile, hasTouch: mobile, reducedMotion, colorScheme: "dark",
   });
   // Software rendering on CI can take longer than network and hydration combined.
   page.setDefaultTimeout(90000);
-  const reveal = locator => locator.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   const failures = [];
   page.on("pageerror", error => failures.push(error.message));
   page.on("response", response => {
@@ -30,18 +91,27 @@ async function checkPage(browser, width) {
     const selector = `astro-island[component-url*="/${name}."]`;
     await reveal(page.locator(selector).locator("figure,div").first());
     await page.locator(selector + ":not([ssr])").waitFor({ state: "attached" });
-    return page.locator(selector);
+    const figure = page.locator(selector);
+    if (["Rq1Map", "Rq3Figure", "RealFlightPlayer"].includes(name)) {
+      await figure.locator(".gap-scrubber button:visible:not([aria-disabled=true])").first().waitFor();
+      await afterScroll(page);
+      assert.equal(await figure.locator('.gap-scrubber button[aria-label^="Pause"]').count(), 0, name);
+    }
+    return figure;
   };
 
   try {
     await page.goto(url.href, { waitUntil: "domcontentloaded" });
-    await reveal(page.locator("#gap-explainer-frame"));
     const film = page.frameLocator("#gap-explainer-frame");
     await film.locator("#nav button").first().waitFor();
     await film.locator("#loading.ready").waitFor({ state: "attached" });
-    await film.locator("#play").evaluate(button => {
-      if (button.getAttribute("aria-label") === "Pause") button.click();
-    });
+    if (reducedMotion === "no-preference") {
+      await checkAutoplay(page, film);
+      assert.deepEqual(failures, []);
+      console.log(`Verified autoplay at ${width}px`);
+      return;
+    }
+    assert.equal(await film.locator("#play").getAttribute("aria-label"), "Play");
     console.log(`Explainer ready at ${width}px`);
     assert.equal(await page.locator(".csl-entry").count(), 10);
     const mismatches = await page.locator('a[href^="#bib-"]').evaluateAll(links =>
@@ -94,7 +164,10 @@ try {
     channel: process.env.CHROME_CHANNEL,
     args: ["--enable-unsafe-swiftshader"],
   });
-  for (const width of [1440, 390]) await checkPage(browser, width);
+  for (const width of [1440, 390]) {
+    await checkPage(browser, width, "no-preference");
+    await checkPage(browser, width, "reduce");
+  }
 } finally {
   await browser?.close();
   await server?.stop();

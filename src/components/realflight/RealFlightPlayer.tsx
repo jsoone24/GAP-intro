@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SharedClock } from "../../lib/flight/clock";
 import { flightDataUrl, loadEpisode, type Episode } from "../../lib/flight/episode";
 import { SEG_BTN, SEG_LABEL } from "../../lib/gap/ui";
+import { inspect, useFigurePlayback, userSeek, userToggle } from "../story/useFigureClock";
 import Scrubber from "../story/Scrubber";
 import SeriesPanel from "./SeriesPanel";
 import TrackPanel from "./TrackPanel";
@@ -200,7 +201,10 @@ export default function RealFlightPlayer({ trials, initial = 1 }: Props) {
       if (clock.playing && v.paused && !pending) {
         pending = true;
         v.play().catch((err: DOMException) => {
-          if (video.current === v && err.name !== "AbortError") failVideo();
+          if (video.current !== v || err.name === "AbortError") return;
+          // A browser policy can require a user gesture. Keep the clip for a manual retry.
+          if (err.name === "NotAllowedError") inspect(clock);
+          else failVideo();
         }).finally(() => { pending = false; });
       }
     };
@@ -215,39 +219,26 @@ export default function RealFlightPlayer({ trials, initial = 1 }: Props) {
     };
   }, [clip, clock, trial.plotEntry, failVideo]);
 
-  // Pause when the figure leaves the screen.
-  useEffect(() => {
-    const el = root.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) return;
-      video.current?.pause();
-      clock.pause();
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [clock]);
-
-  useEffect(() => () => clock.pause(), [clock]);
+  const startTrial = () => {
+    begin();
+    clock.seek(win.ta);
+  };
+  useFigurePlayback(root, clock, { ready: !!epReady, onAutoplay: startTrial });
 
   const toggle = () => {
-    if (!startedRef.current) {
-      begin();
-      clock.seek(win.ta);
-    }
-    clock.toggle();
+    if (!startedRef.current) startTrial();
+    userToggle(clock);
   };
 
   const onScrub = (value: number) => {
     begin();
-    clock.pause();
-    clock.seek(value);
+    userSeek(clock, value);
   };
 
   const select = (n: number) => {
     if (n === trialNo) return;
     video.current?.pause();
-    clock.pause();
+    inspect(clock);
     startedRef.current = false;
     setStarted(false);
     setVideoFailed(false);
@@ -427,7 +418,6 @@ export default function RealFlightPlayer({ trials, initial = 1 }: Props) {
           ticks={cues}
           onToggle={toggle}
           onSeek={onScrub}
-          onDragStart={() => clock.pause()}
         />
       </div>
     </figure>

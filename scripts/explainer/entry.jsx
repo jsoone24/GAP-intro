@@ -856,20 +856,7 @@ function paint() {
   $("#time").textContent = stamp(pos(t)) + " / " + stamp(duration);
 }
 let visible = true, scrubbing = false;
-let inView = window === parent;
-addEventListener("message", e=>{
-  if(e.origin!==location.origin || e.source!==parent || e.data?.type!=="film-in-view") return;
-  if(inView!==e.data.active) last=0;
-  inView=e.data.active;
-});
-// A deliberate interaction takes precedence until the parent next changes playback focus.
-function focusPlayer() {
-  if(inView) return;
-  inView=true;
-  last=0;
-  parent.postMessage({type:"film-focus"},location.origin);
-}
-for(const name of ["pointerdown","keydown","click"]) document.addEventListener(name,focusPlayer,true);
+// The iframe observer also accounts for clipping by the parent viewport.
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
   if (visible) last=0;
@@ -879,7 +866,6 @@ $("#bar").addEventListener("pointerdown", () => { scrubbing=portrait.matches; })
 for(const name of ["pointerup","pointercancel","blur"])
   addEventListener(name, () => { if(scrubbing){ scrubbing=false; last=0; } });
 function tick(now) {
-  if (last && !inView) {last=now;requestAnimationFrame(tick);return;}
   if (last && (!visible || scrubbing || document.hidden || (portrait.matches && now-last<31))) {
     if(!visible || scrubbing || document.hidden) last=now;
     requestAnimationFrame(tick);

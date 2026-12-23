@@ -4,14 +4,12 @@
 //   viewport: when it covers `threshold` of the viewport), unless the reader prefers reduced motion.
 // - Pauses while off screen or while the tab is hidden; resumes on return only if it was playing
 //   when it left and the reader has not paused it by hand.
-// - A manual pause survives scrolling away and back; a figure is never reset on re-entry. Once the
-//   reader has played or paused a figure by hand, or inspected it (inspect / userSeek from steps,
-//   milestones, scrubbers, tabs), it never autoplays and does not auto-resume.
+// - Manual pauses and seeks survive scrolling away and back until the reader presses play.
 // - Page-level coordinator: only one figure autoplays at a time. Starting one (by hand or by
 //   autoplay) pauses any other figure that is currently playing.
 // - Reduced motion: the clock rests at `restTime` (default: the end, the frame that makes the point);
 //   playback stays available by hand.
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, type RefObject } from "react";
 import { SharedClock, prefersReducedMotion } from "../../lib/gap/clock";
 
 const playing = new Set<SharedClock>();
@@ -21,17 +19,24 @@ function claim(clock: SharedClock) {
   playing.add(clock);
 }
 
-export interface FigureClockOptions {
+interface PlaybackOptions {
+  /** Defer the first start until the data is loaded. */
+  ready?: boolean;
+  /** Prepare a player that has a separate poster position. */
+  onAutoplay?: () => void;
+  /** Disable autoplay entirely (inspection figures). */
+  noAutoplay?: boolean;
   /** Fraction of the figure that must be visible to autoplay. Default 0.6. */
   threshold?: number;
+}
+
+export interface FigureClockOptions extends PlaybackOptions {
   /** Loop playback. Default false. */
   loop?: boolean;
   /** Playback speed. Default 1. */
   speed?: number;
   /** Time shown at rest (before autoplay, and always under reduced motion). Default: duration. */
   restTime?: number;
-  /** Disable autoplay entirely (inspection figures). Default false. */
-  noAutoplay?: boolean;
 }
 
 type FigureClockInternals = SharedClock & {
@@ -49,18 +54,53 @@ export function useFigureClock(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
-  const state = useRef({ autoplayed: false, userPaused: false, resumeOnReturn: false, visible: false });
 
   useEffect(() => {
     clock.setRange(0, duration);
   }, [clock, duration]);
 
   useEffect(() => {
-    const s = state.current;
     const rest = opts.restTime ?? duration;
     if (prefersReducedMotion() || opts.noAutoplay) clock.seek(rest);
     else clock.seek(0);
+  }, [clock]);
 
+  useFigurePlayback(ref, clock, opts);
+  return clock;
+}
+
+/** Also supports external clocks with a data-dependent range, such as real flights. */
+export function useFigurePlayback(
+  ref: RefObject<Element | null>,
+  clock: SharedClock,
+  { ready = true, noAutoplay, threshold = 0.6, onAutoplay }: PlaybackOptions,
+) {
+  const state = useRef({ autoplayed: false, userPaused: false, resumeOnReturn: false, visible: false });
+  const sync = useEffectEvent(() => {
+    const s = state.current;
+    if (!s.visible || document.hidden) {
+      if (clock.playing) {
+        s.resumeOnReturn = true;
+        clock.pause();
+      }
+    } else if (!s.userPaused) {
+      if (s.resumeOnReturn) {
+        s.resumeOnReturn = false;
+        clock.play();
+      } else if (ready && !s.autoplayed && !noAutoplay && !prefersReducedMotion()) {
+        s.autoplayed = true;
+        onAutoplay?.();
+        clock.play();
+      }
+    }
+  });
+
+  useEffect(() => {
+    if (ready && state.current.visible) sync();
+  }, [ready]);
+
+  useEffect(() => {
+    const s = state.current;
     // Track manual pauses and play claims.
     let wasPlaying = clock.playing;
     const offState = clock.subscribeState(() => {
@@ -76,7 +116,6 @@ export function useFigureClock(
 
     const el = ref.current;
     if (!el) return offState;
-    const threshold = opts.threshold ?? 0.6;
     // Visible share of what can be on screen at once: the figure, or the viewport when the figure is
     // taller than it. A tall phone figure then autoplays once it covers `threshold` of the viewport.
     const io = new IntersectionObserver(
@@ -86,18 +125,7 @@ export function useFigureClock(
         const vis = e.isIntersecting && h > 0 && e.intersectionRect.height / Math.min(h, vh) >= threshold;
         if (vis === s.visible) return;
         s.visible = vis;
-        if (vis) {
-          if (!s.autoplayed && !s.userPaused && !opts.noAutoplay && !prefersReducedMotion()) {
-            s.autoplayed = true;
-            clock.play();
-          } else if (s.resumeOnReturn && !s.userPaused) {
-            clock.play();
-          }
-          s.resumeOnReturn = false;
-        } else if (clock.playing) {
-          s.resumeOnReturn = true;
-          clock.pause();
-        }
+        sync();
       },
       // Dense thresholds: for a figure taller than the viewport, intersectionRatio never reaches the
       // upper values, so callbacks must come often enough to see the viewport-relative share change.
@@ -105,15 +133,7 @@ export function useFigureClock(
     );
     io.observe(el);
 
-    const onVis = () => {
-      if (document.hidden && clock.playing) {
-        s.resumeOnReturn = true;
-        clock.pause();
-      } else if (!document.hidden && s.visible && s.resumeOnReturn && !s.userPaused) {
-        s.resumeOnReturn = false;
-        clock.play();
-      }
-    };
+    const onVis = () => sync();
     document.addEventListener("visibilitychange", onVis);
     return () => {
       offState();
@@ -123,7 +143,7 @@ export function useFigureClock(
       playing.delete(clock);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clock]);
+  }, [clock, threshold]);
 
   // Components call these from their play/pause buttons so manual pauses are remembered.
   const c = clock as FigureClockInternals;
@@ -148,7 +168,6 @@ export function useFigureClock(
       clock.play();
     }
   };
-  return clock;
 }
 
 /** Play/pause from a button: remembers a manual pause (see useFigureClock). */
