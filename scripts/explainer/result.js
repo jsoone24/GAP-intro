@@ -38,11 +38,16 @@ export function result(g, track, f, ep, { txt, edge }) {
   function block(x, y, w, h, col, beat = 0) {
     g.save();
     g.fillStyle = col === a ? P.cardGold : P.cardCyan;
-    g.shadowBlur = 24 * beat;
-    g.shadowColor = col + "88";
+    // Only the base fill casts a shadow. Blurring the outline and tint as
+    // well makes Safari filter the same panel three times per frame.
+    if (beat > 0.01) {
+      g.shadowBlur = 24 * beat;
+      g.shadowColor = col + "88";
+    }
     g.strokeStyle = beat > 0.03 ? col : col + "80";
     g.lineWidth = 1.5 + beat * 1.7;
     g.fillRect(x, y, w, h);
+    g.shadowColor = "transparent";
     g.strokeRect(x, y, w, h);
     g.globalAlpha *= beat * 0.15;
     g.fillStyle = col;

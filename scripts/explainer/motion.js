@@ -10,9 +10,16 @@ export function glow(g, x, y, w, h, color, level) {
   g.save();
   g.globalAlpha *= level;
   g.strokeStyle = color;
+  // Keep the pulse continuous without blurring a large rectangle twice.
+  g.save();
+  g.globalAlpha *= 0.08;
+  g.lineJoin = "round";
+  for (const width of [20, 12, 7]) {
+    g.lineWidth = width;
+    g.strokeRect(x, y, w, h);
+  }
+  g.restore();
   g.lineWidth = 2.7;
-  g.shadowColor = color;
-  g.shadowBlur = 17;
   g.strokeRect(x, y, w, h);
   g.globalAlpha *= 0.12;
   g.fillStyle = color;
