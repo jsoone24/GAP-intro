@@ -29,7 +29,7 @@ Open the URL Astro prints. The `dev` and `build` scripts compile the player auto
 | Explainer timing and captions | [Cue sheet](scripts/explainer/shots.js), [mobile layout](scripts/explainer/portrait.js) and [player logic](scripts/explainer/entry.jsx) |
 | Player assets, recordings and data | [Player](public/explainer-cut/), [media](public/media/) and [data](public/data/) |
 
-Edit the [player source](scripts/explainer/) or the [3D model](public/explainer-cut/studio.glb). The build regenerates `movie.js` and `studio.glb.gz`.
+Edit the [player source](scripts/explainer/) or the [3D model](public/explainer-cut/studio.glb). The build regenerates `movie.js` and `studio.meshopt.glb.gz`.
 
 Report paper results and replay counts separately. Keep each replay within one experimental run. Everything in `public/` is downloadable, so keep raw logs, original footage, credentials and private notes out of the repository.
 

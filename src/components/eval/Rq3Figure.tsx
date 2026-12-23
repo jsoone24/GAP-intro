@@ -5,7 +5,9 @@
 // Each view has its own clock. Only the visible replay starts, once its paths are ready.
 // Reduced motion shows the complete paths until the reader starts playback.
 // SVG only; every number in the list is the paper's.
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { isDark, onThemeChange } from "../../lib/flight/colors";
+import { loadGeoImage } from "../../lib/flight/geo";
 import { flightDataUrl } from "../../lib/flight/episode";
 import { NBSP, pct, rads, sec } from "../../lib/gap/format";
 import { hideTip, initChartTips, showTip } from "../../lib/gap/charttip";
@@ -143,6 +145,38 @@ function AirframeIcon({ cfg, size = 28 }: { cfg: string; size?: number }) {
 }
 
 type Track={pos:number;hit:boolean;xy:number[][];end:number};
+// An SVG image with display:none can still download on Safari. Keep URLs out
+// of server markup and request only the visible map's current theme.
+function FlightMap({ example = false }: { example?: boolean }) {
+  const dark = useSyncExternalStore(onThemeChange, isDark, () => false);
+  const image = useRef<SVGImageElement>(null);
+  useEffect(() => {
+    const el = image.current;
+    if (!el) return;
+    let live = true;
+    let url: string | undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries[entries.length - 1].isIntersecting) return;
+      io.disconnect();
+      const file = flightDataUrl(`geo/zurich/map-${dark ? "dark" : "light"}.webp`);
+      loadGeoImage(file).then((blob) => {
+        if (!live) return;
+        url = URL.createObjectURL(blob);
+        el.setAttribute("href", url);
+      }).catch(() => {}); // The grid and paths still work without the basemap.
+    });
+    io.observe(el.ownerSVGElement!);
+    return () => {
+      live = false;
+      io.disconnect();
+      el.removeAttribute("href");
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [dark]);
+  return <image ref={image} x="-768" y="-768" width="1536" height="1536"
+    opacity={example ? (dark ? 0.48 : 0.36) : 0.38} />;
+}
+
 function FlightSet({flight}:{flight:Rq3Flight}){
   const [tracks,setTracks]=useState<Track[]>([]);
   const [failed,fail]=useState(false);
@@ -191,7 +225,7 @@ function FlightSet({flight}:{flight:Rq3Flight}){
       <div className="flex min-w-0 items-center justify-center bg-background">
       <div className="relative aspect-square w-full max-w-[30rem] overflow-hidden">
       <svg className="absolute inset-0 h-full w-full" viewBox={[-limit,-limit,2*limit,2*limit].join(" ")} role="img" aria-label={flight.name+" · "+visible.length+" flight paths. North up."}>
-        {["light","dark"].map(k=><image key={k} href={flightDataUrl(`geo/zurich/map-${k}.webp`)} x="-768" y="-768" width="1536" height="1536" opacity=".38" className={k==="light"?"dark:hidden":"hidden dark:block"}/>)}
+        <FlightMap />
         <circle r="220" stroke="currentColor" strokeOpacity=".5" fill="none"/>
         <circle r="10" className="fill-gap-target/25 stroke-gap-target" strokeWidth="2"/>
         <g ref={lines}>{visible.map((t,i)=><g key={i} className={t.hit?"text-foreground":"text-muted-foreground"}>
@@ -449,8 +483,7 @@ export default function Rq3Figure({ flights, initial = "quad" }: Props) {
                   role="img"
                   aria-label={trackLabel}
                 >
-                  <image href={flightDataUrl("geo/zurich/map-light.webp")} x="-768" y="-768" width="1536" height="1536" opacity=".36" className="dark:hidden" />
-                  <image href={flightDataUrl("geo/zurich/map-dark.webp")} x="-768" y="-768" width="1536" height="1536" opacity=".48" className="hidden dark:block" />
+                  {single && <FlightMap example />}
                   <path d={grid} className="stroke-gap-rule" strokeWidth="1" vectorEffect="non-scaling-stroke" />
                   <circle r="220" fill="none" className="stroke-muted-foreground" strokeOpacity="0.6" strokeWidth="1" vectorEffect="non-scaling-stroke" />
                   <path d={full.d} fill="none" className="stroke-foreground" strokeOpacity="0.15" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />

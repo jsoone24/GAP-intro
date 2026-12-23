@@ -11,13 +11,13 @@
  })
 })()
 </script>
-<link rel="stylesheet" href="movie.css"><link rel="stylesheet" href="film.css">
+<link rel="stylesheet" href="film.css?v=2">
 <body><main id="app" aria-label="Flight explainer">
 <div id="stage-wrap">
  <section id="film"><div id="original" inert></div>
- <canvas id="ink" width="2080" height="1640"></canvas>
+ <canvas id="ink" width="1560" height="1230"></canvas>
  <div id="credit">Simulation · UAV shown at 8× scale　 © swisstopo</div>
- <canvas id="plate" width="3200" height="1640"></canvas></section>
+ <canvas id="plate" width="1440" height="1230"></canvas></section>
 </div>
 <canvas id="phone" role="img"></canvas>
 <p id="caption"></p>
@@ -43,10 +43,10 @@
   film.style.clipPath=phone?"inset(0 560px 0 0)":"none"
   film.style.transform='translate(-50%,-50%) scale('+scale+') translateX('+(phone?280:0)+'px)'
   // Don't allocate the large desktop diagram backing store on phones.
-  if(plate.width!==(phone?1:3200)){
-   plate.width=phone?1:3200
-   plate.height=phone?1:1640
-   if(!phone) plate.getContext("2d").setTransform(2,0,0,2,0,0)
+  if(plate.width!==(phone?1:1440)){
+   plate.width=phone?1:1440
+   plate.height=phone?1:1230
+   if(!phone) plate.getContext("2d").setTransform(1.5,0,0,1.5,0,0)
   }
  }
  portrait.addEventListener("change",fit)
@@ -65,4 +65,4 @@
    waiting.querySelector("span").replaceChildren("Still loading the 3D flight.",retry);
  },19000);
 </script>
-<script type="module" src="movie.js"></script></body></html>
+<script type="module" src="movie.js?v=2"></script></body></html>

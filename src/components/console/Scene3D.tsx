@@ -14,7 +14,6 @@ import { reachTime, loadFlightIndex, type Episode } from "../../lib/flight/episo
 import { loadGeo, type Geo, type GeoName } from "../../lib/flight/geo";
 import { BTN, SEG_BTN, SEG_GROUP, SEG_LABEL } from "../../lib/gap/ui";
 import { Credit } from "./parts/Attribution";
-import { presentation } from "./scene/presentation";
 import { UAV_SCALE, type Layer, type View } from "./scene/constants";
 import type { SceneEngine } from "./scene/engine";
 import type { ConsoleChildProps } from "./types";
@@ -89,7 +88,7 @@ export default function Scene3D({
       sessionStorage.setItem(VIEW_KEY, preset);
     } catch {}
   }, []);
-  const [layer, setLayer] = useState<Layer>(presentation ? "aerial" : "map");
+  const [layer, setLayer] = useState<Layer>("map");
   const [shown, setShown] = useState<Layer | null>(null);
   const ground = useGround(ep, geo);
   const terrain = !!ground?.geo;

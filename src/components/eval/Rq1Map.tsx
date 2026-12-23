@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { pathFraction, pathIndex } from "../../lib/flight/pathTime";
 import { flightDataUrl } from "../../lib/flight/episode";
-import { geoUrl, loadGeo, type Geo } from "../../lib/flight/geo";
+import { geoUrl, loadGeo, loadGeoImage, type Geo } from "../../lib/flight/geo";
 import { isDark, onThemeChange, readSeriesColors, type SeriesColors } from "../../lib/flight/colors";
 import { NBSP, count } from "../../lib/gap/format";
 import { FOCUS, LINK_BTN, SEG_BTN, SEG_GROUP } from "../../lib/gap/ui";
@@ -99,9 +99,7 @@ async function cropMap(geo: Geo, dark: boolean, sizePx: number): Promise<HTMLCan
   const out = document.createElement("canvas");
   out.width = out.height = sizePx;
   const ctx = out.getContext("2d");
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const blob = await res.blob();
+  const blob = await loadGeoImage(url);
   const px = (geo.meta as unknown as { textures?: Record<string, { px?: number }> }).textures?.[file]?.px;
   let bmp: ImageBitmap | null = null;
   if (px) {

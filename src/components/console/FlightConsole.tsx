@@ -1,4 +1,3 @@
-import { presentation } from "./scene/presentation";
 // The flight console ("Two logged attacks"): one logged episode replayed on ONE SharedClock that
 // drives every child. Owns episode loading, the Deploy / Training mode, the selected tab and the layout.
 //
@@ -163,7 +162,6 @@ export default function FlightConsole({
         clock.setRange(t0, t1);
         clock.seek(restTime(e, !autoplay || prefersReducedMotion()));
         setEp(e);
-        presentation?.onClock(clock);
         if (resume) clock.play();
       })
       .catch(() => {
@@ -452,12 +450,12 @@ export default function FlightConsole({
   return (
     <figure
       ref={root}
-      className={presentation ? "gap-console not-prose" : "gap-wide gap-stage not-prose my-10 [--background:var(--card)]"}
+      className="gap-wide gap-stage not-prose my-10 [--background:var(--card)]"
       aria-label="Flight console: replay of a logged attack"
       aria-busy={!ep && !failed}
     >
       <div
-        className={presentation ? GRID + " border-t" : GRID}
+        className={GRID}
         style={{ "--console-top": TOP } as CSSProperties}
         tabIndex={-1}
         onKeyDown={onKeyDown}

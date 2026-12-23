@@ -2,16 +2,19 @@ import { heldTime } from "./sample";
 import { survey } from "./study";
 import { finish } from "./finish.mjs";
 import { palette } from "./theme";
-import { createRoot } from "react-dom/client";
+import { SceneEngine } from "../../src/components/console/scene/engine";
+import { loadGeo } from "../../src/lib/flight/geo";
+import { loadEpisode } from "../../src/lib/flight/episode";
+import { onThemeChange, readSeriesColors } from "../../src/lib/flight/colors";
 import { installPresentation } from "../../src/components/console/scene/presentation";
-import FlightConsole from "../../src/components/console/FlightConsole.tsx";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 const $ = (s) => document.querySelector(s);
 async function loadCraft() {
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   if ("DecompressionStream" in window) {
     try {
-      const response = await fetch("studio.glb.gz");
+      const response = await fetch("studio.meshopt.glb.gz");
       if (!response.ok || !response.body) throw new Error("Model unavailable");
       // Some static hosts already decode .gz responses.
       const data = await response.blob();
@@ -118,9 +121,9 @@ const styleCraft = async (e) => {
   if (e.world === w) {
     e.requestRender();
     window.ready3D = true;
+    invalidate();
   }
 };
-const root = createRoot($("#original"));
 import * as T from "three";
 import { shots, timing, pos, fromPos } from "./shots";
 import { attitudeAt, boardPhase, marker, gyroMarkers } from "./motion";
@@ -131,15 +134,12 @@ import { portraitFrame, phoneCaption } from "./portrait";
 const portrait = matchMedia("(max-width:700px) and (min-height:490px)");
 import { oneshotState } from "./bias";
 const ctx = $("#ink").getContext("2d");
-ctx.scale(2, 2);
-const [keys, track, ep, oneshot] = await Promise.all(
-  [
-    "keys.json",
-    "track.json",
-    "../data/flight/px4-jmavsim-jmavsim-b270-0994.json",
-    "oneshot.json",
-  ].map((f) => fetch(f).then((r) => r.json())),
-);
+ctx.scale(1.5, 1.5);
+const [keys, track, oneshot, ep, geo] = await Promise.all([
+  ...["keys.json", "track.json", "oneshot.json"].map((f) => fetch(f).then((r) => r.json())),
+  loadEpisode("px4-jmavsim-jmavsim-b270-0994"),
+  loadGeo("zurich").catch(() => null),
+]);
 const clamp = (v) => Math.max(0, Math.min(1, v)),
   smooth = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v)),
   mix = (a, b, u) => a + (b - a) * u;
@@ -240,7 +240,7 @@ let t = startAt(location.hash),
 
 addEventListener("gap-theme-change", () => {
   previous = -1;
-  last=0;
+  invalidate();
   if (window.rigData?.e?.world) {
     const P = palette(),
       h = new T.Color(P.haze);
@@ -275,7 +275,6 @@ const direct = (e) => {
     f = filmTime(t),
     re = t >= 8.2 && t < 14;
   // Draw the plots in the same animation frame as the aircraft and its overlay.
-  // requestRender queues the next frame, which matters when drift is sped up.
   if (portrait.matches) portraitFrame(t, f, track, oneshot);
   else draw(t, track, f, ep, oneshot);
   const v = new V(-0.52, 0.59, 1).normalize(),
@@ -446,7 +445,7 @@ const direct = (e) => {
     return [(1 + a.x) * 520, (1 - a.y) * 410];
   };
   // WebGL LineLoop is only one device pixel. Project each existing rotor
-  // circle into the 2× overlay, preserving the actual pose and camera.
+  // circle into the overlay, preserving the actual pose and camera.
   if (art && gh.visible) {
     gh.updateWorldMatrix(true,true);
     ctx.save();
@@ -782,7 +781,7 @@ for (const [at, name] of chapters) {
   b.onclick = () => {
     t = at;
     playing = true;
-    last = 0;
+    invalidate();
   };
   $("#nav").append(b);
 }
@@ -844,69 +843,68 @@ function paint() {
   const f = filmTime(t);
   const creditEl = $("#credit");
   if (creditEl) creditEl.style.opacity = t >= 90 && t < 104.5 ? "0" : "1";
-  document.documentElement.style.setProperty("--flow", -pos(t) * 0.7 + "s");
-  window.filmClock.seek(f);
-  window.rigData.e.requestRender();
-  $("#rate").textContent = rate + "×";
-  $("#play").textContent = playing ? "Ⅱ" : "▶";
-  $("#play").setAttribute("aria-label", playing ? "Pause" : "Play");
-  $("#bar").value = pos(t);
-  $("#bar").setAttribute("aria-valuetext",stamp(pos(t))+" of "+stamp(duration));
-  $("#bar").style.setProperty("--p", (100 * pos(t)) / duration + "%");
-  $("#time").textContent = stamp(pos(t)) + " / " + stamp(duration);
+  engine.setTime(f, true);
+  const elapsed = pos(t);
+  const time = stamp(elapsed);
+  const bar = $("#bar");
+  bar.value = elapsed;
+  bar.style.setProperty("--p", (100 * elapsed) / duration + "%");
+  if (time !== previousTime) {
+    previousTime = time;
+    bar.setAttribute("aria-valuetext", time + " of " + stamp(duration));
+    $("#time").textContent = time + " / " + stamp(duration);
+  }
 }
-let visible = true, scrubbing = false;
-// The iframe observer also accounts for clipping by the parent viewport.
-new IntersectionObserver(([entry]) => {
-  visible = entry.isIntersecting;
-  if (visible) last=0;
-}).observe(document.querySelector("#app"));
-addEventListener("resize", () => { previous=-1; last=0; });
-$("#bar").addEventListener("pointerdown", () => { scrubbing=portrait.matches; });
-for(const name of ["pointerup","pointercancel","blur"])
-  addEventListener(name, () => { if(scrubbing){ scrubbing=false; last=0; } });
+
+// Keep display-rate playback while visible. A paused or offscreen film needs
+// no polling; controls and lifecycle events schedule a fresh frame instead.
+let previousTime, frameId = 0, visible = false, scrubbing = false;
+function invalidate() {
+  last = 0;
+  if (visible && !document.hidden && window.ready3D && !frameId)
+    frameId = requestAnimationFrame(tick);
+}
+new IntersectionObserver((entries) => {
+  visible = entries[entries.length - 1].isIntersecting;
+  invalidate();
+}).observe($("#app"));
+document.addEventListener("visibilitychange", invalidate);
+addEventListener("resize", () => { previous = -1; invalidate(); });
+$("#bar").addEventListener("pointerdown", () => { scrubbing = portrait.matches; });
+for (const name of ["pointerup", "pointercancel", "blur"])
+  addEventListener(name, () => { if (scrubbing) { scrubbing = false; invalidate(); } });
 function tick(now) {
-  if (last && (!visible || scrubbing || document.hidden || (portrait.matches && now-last<31))) {
-    if(!visible || scrubbing || document.hidden) last=now;
-    requestAnimationFrame(tick);
-    return;
+  frameId = 0;
+  if (!visible || document.hidden) return;
+  if (!last) {
+    $("#rate").textContent = rate + "×";
+    $("#play").textContent = playing ? "Ⅱ" : "▶";
+    $("#play").setAttribute("aria-label", playing ? "Pause" : "Play");
+    if (!$("#loading").classList.contains("ready"))
+      requestAnimationFrame(() => $("#loading").classList.add("ready"));
+  } else if (playing && !scrubbing) {
+    t = fromPos((pos(t) + Math.min(0.5, Math.max(0, now - last) / 1000) * rate) % duration);
   }
-  if (!window.ready3D || !window.filmClock) {
-    requestAnimationFrame(tick);
-    return;
-  }
-  if (!last && !$("#loading").classList.contains("ready"))
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => $("#loading").classList.add("ready")),
-    );
-  if ((playing && !document.hidden) || !last) {
-    if (last && playing)
-      t = fromPos(
-        (pos(t) + Math.min(0.5, Math.max(0, now - last) / 1000) * rate) %
-          duration,
-      );
-    paint();
-  }
+  paint();
   last = now;
-  requestAnimationFrame(tick);
+  if (playing && !scrubbing) frameId = requestAnimationFrame(tick);
 }
 $("#play").onclick = () => {
   playing = !playing;
-  last = 0;
+  invalidate();
 };
 $("#restart").onclick = () => {
   t = -43;
   playing = true;
-  last = 0;
+  invalidate();
 };
 $("#bar").oninput = (e) => {
   t = fromPos(Number(e.target.value));
-  last = 0;
-  if (window.ready3D && window.filmClock) paint();
+  invalidate();
 };
 $("#rate").onclick = () => {
   rate = rate === 1 ? 2 : rate === 2 ? 0.5 : 1;
-  last = 0;
+  invalidate();
 };
 $("#full").onclick = () => {
   if (document.fullscreenElement) return document.exitFullscreen();
@@ -955,28 +953,24 @@ addEventListener("message", (e) => {
   ) {
     t = startAt("#" + e.data);
     playing = true;
-    last = 0;
+    invalidate();
   }
 });
 addEventListener("hashchange", () => {
   t = startAt(location.hash);
-  last = 0;
   playing = true;
+  invalidate();
 });
-requestAnimationFrame(tick);
 
-installPresentation({
-  trailColor: flightColour,
-  onClock(clock) {
-    window.filmClock = clock;
-  },
-  onWorld: styleCraft,
-  beforeRender: direct,
+// The film draws its own telemetry and controls. Mount only the 3D scene,
+// avoiding the article console's hidden map, charts and per-frame subscribers.
+installPresentation({ trailColor: flightColour, onWorld: styleCraft, beforeRender: direct });
+const engine = new SceneEngine($("#original"), {
+  reducedMotion: !playing,
+  maxTexture: matchMedia("(pointer: coarse)").matches || innerWidth < 768 ? 2048 : 4096,
+  pageFraming: true,
 });
-root.render(
-  <FlightConsole
-    episodes={["px4-jmavsim-jmavsim-b270-0994"]}
-    autoplay={false}
-    speed={1}
-  />,
-);
+engine.setColors(readSeriesColors());
+engine.setLayer("aerial");
+engine.setEpisode(ep, geo);
+onThemeChange(() => engine.setColors(readSeriesColors()));

@@ -158,7 +158,7 @@ export class SceneEngine {
     this.rig.reduced = opts.reducedMotion;
     this.rig.aim = opts.pageFraming === true;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, presentation ? 1.5 : 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.canvas = this.renderer.domElement;
     this.canvas.style.display = "block";
@@ -173,8 +173,8 @@ export class SceneEngine {
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
-    this.io = new IntersectionObserver(([e]) => {
-      this.visible = e.isIntersecting;
+    this.io = new IntersectionObserver((entries) => {
+      this.visible = entries[entries.length - 1].isIntersecting;
       if (this.visible && this.dirty) this.requestRender();
     });
     this.io.observe(host);
@@ -268,7 +268,7 @@ export class SceneEngine {
       tp[k * 3 + 2] = -tmp.true.y;
       tt[k] = ts;
     });
-    const ticks = new DecisionTicks(tp, tt, 5 * Math.min(window.devicePixelRatio || 1, 2));
+    const ticks = new DecisionTicks(tp, tt, 5 * this.renderer.getPixelRatio());
     if (this.opts.showFuture === false) ticks.material.uniforms.uFutureAlpha.value = 0;
     this.scene.add(ticks.points);
 

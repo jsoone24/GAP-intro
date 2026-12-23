@@ -26,3 +26,4 @@ playwright-report/
 test-results/
 public/explainer-cut/movie.js
 public/explainer-cut/studio.glb.gz
+public/explainer-cut/studio.meshopt.glb.gz

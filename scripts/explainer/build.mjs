@@ -1,3 +1,4 @@
+import { pack } from "gltfpack";
 import { gzipSync } from "node:zlib";
 import { readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
@@ -19,5 +20,14 @@ await build({
   },
 });
 
-const asset = new URL("../../public/explainer-cut/studio.glb",import.meta.url);
-await writeFile(new URL("./studio.glb.gz",asset),gzipSync(await readFile(asset),{level:9}));
+// Keep all triangles, named materials and animated nodes. Floating-point positions
+// preserve the object space used by the carbon shader and the rotor pivots.
+const asset = new URL("../../public/explainer-cut/studio.glb", import.meta.url);
+const source = await readFile(asset);
+let packed;
+await pack(["-i", "studio.glb", "-o", "packed.glb", "-kn", "-km", "-vpf", "-vp", "16",
+  "-vn", "12", "-cc", "-ce", "ext"], {
+  read: () => source,
+  write: (_, bytes) => { packed = Buffer.from(bytes); },
+});
+await writeFile(new URL("studio.meshopt.glb.gz", asset), gzipSync(packed, { level: 9 }));

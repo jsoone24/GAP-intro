@@ -58,6 +58,22 @@ export interface Geo {
 
 const cache = new Map<GeoName, Promise<Geo>>();
 
+// Share the compressed files, including in-flight requests, across the 3D
+// terrain, top-down canvas and evaluation figures. Each owns its decoded copy.
+const blobCache = new Map<string, Promise<Blob>>();
+export function loadGeoImage(url: string): Promise<Blob> {
+  let p = blobCache.get(url);
+  if (!p) {
+    p = fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.blob();
+    });
+    p.catch(() => blobCache.delete(url));
+    blobCache.set(url, p);
+  }
+  return p;
+}
+
 /** Absolute URL of a file in the geo folder, e.g. geoUrl(geo, geo.meta.layers.map.light). */
 export function geoUrl(geo: Geo, file: string): string {
   return geo.base + file.replace(/^\/+/, "");

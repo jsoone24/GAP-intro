@@ -5,7 +5,7 @@ import { result } from "./result";
 import { biasView } from "./bias";
 import { ease } from "./motion";
 const g = document.querySelector("#plate").getContext("2d");
-g.scale(2, 2);
+g.setTransform(1.5, 0, 0, 1.5, 0, 0);
 
 function txt(s, x, y, c, size = 24, align = "center", bold = 520, maxW) {
   g.fillStyle = c ?? palette().ink;
@@ -102,14 +102,13 @@ function edge(p, c, u = 0) {
 }
 export function draw(t, track, f, ep, oneshot) {
   const P = palette();
-  g.canvas.style.opacity = "1";
-  g.canvas.style.clipPath = "none";
-  g.clearRect(0, 0, 1600, 820);
+  // Only the rightmost 960 logical pixels ever contain a diagram.
+  g.clearRect(0, 0, 960, 820);
 
   // Widen right panel smoothly from 560 -> 960 during GAP (t=73..78) so Design of the GAP has full room
   const wide = ease((t - 72.4) / 0.8) * (1 - ease((t - 77.6) / 0.8));
   const panelW = 560 + 400 * wide;
-  const panelX = 1600 - panelW;
+  const panelX = 960 - panelW;
   g.fillStyle = P.bg;
   g.fillRect(panelX, 0, panelW, 820);
   g.strokeStyle = P.border;

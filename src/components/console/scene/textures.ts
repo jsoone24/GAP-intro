@@ -2,6 +2,7 @@
 // the browser supports it (flipped at decode, so the usual north-up UVs apply), and falls back to an
 // <img>. `maxSize` downscales (phones get 2048 px instead of the 4096 px OSM map).
 import * as THREE from "three";
+import { loadGeoImage } from "../../../lib/flight/geo";
 
 export interface TextureOptions {
   maxSize?: number;
@@ -56,9 +57,8 @@ async function viaImage(blob: Blob, maxSize?: number): Promise<HTMLImageElement 
 
 /** Fetch and decode an sRGB image into a mipmapped texture with standard (north-up) orientation. */
 export async function loadTexture(url: string, opts: TextureOptions = {}): Promise<THREE.Texture> {
-  const res = await fetch(url, { signal: opts.signal });
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  const blob = await res.blob();
+  // A layer switch cancels this decode, not other users of the same request.
+  const blob = await loadGeoImage(url);
   if (opts.signal?.aborted) throw new DOMException("aborted", "AbortError");
   const bmp = await viaBitmap(blob, opts.maxSize);
   let tex: THREE.Texture;

@@ -27,6 +27,17 @@ async function checkAutoplay(page, film) {
   await advancing(bar);
   assert.equal(await page.evaluate(() => scrollY), 0, "Explainer must start before scrolling");
 
+  const play = film.locator("#play");
+  await play.evaluate(button => button.click());
+  await film.locator('#play[aria-label="Play"]').waitFor();
+  await bar.evaluate(input => {
+    input.value = "32";
+    input.dispatchEvent(new Event("input"));
+  });
+  await film.locator("#time").filter({ hasText: "00:32" }).waitFor();
+  await play.evaluate(button => button.click());
+  await advancing(bar);
+
   // On a tall desktop both preliminary studies can be in view at once.
   const viewport = page.viewportSize();
   if (viewport.width >= 1200) {
@@ -76,6 +87,7 @@ async function checkAutoplay(page, film) {
       assert.equal(await slider.inputValue(), stopped, "Manual pause lost on re-entry");
     }
     if (id === 3) {
+      await player.locator('image[href^="blob:"]').first().waitFor({ state: "attached", timeout: 10000 });
       await player.getByRole("button", { name: "Example flight", exact: true }).click();
       await reveal(player.locator(".gap-scrubber:visible").locator(".."));
       await advancing(slider);
@@ -92,10 +104,14 @@ async function checkPage(browser, width, reducedMotion) {
   // Software rendering on CI can take longer than network and hydration combined.
   page.setDefaultTimeout(90000);
   const failures = [];
+  const requests = [];
+  page.on("request", request => requests.push(new URL(request.url()).pathname));
   page.on("pageerror", error => failures.push(error.message));
   page.on("response", response => {
     const asset = new URL(response.url());
     if (asset.origin !== url.origin) return;
+    // Generated SVG basemaps use a local blob URL, not a path on the Pages host.
+    if (asset.protocol === "blob:" && response.ok()) return;
     if (response.status() >= 400 || !asset.pathname.startsWith(url.pathname)) {
       failures.push(`${response.status()} ${asset.pathname}`);
     }
@@ -118,8 +134,15 @@ async function checkPage(browser, width, reducedMotion) {
     const film = page.frameLocator("#gap-explainer-frame");
     await film.locator("#nav button").first().waitFor();
     await film.locator("#loading.ready").waitFor({ state: "attached" });
+    const count = suffix => requests.filter(path => path.endsWith(suffix)).length;
+    assert.equal(count("/studio.meshopt.glb.gz"), 1, "Compressed drone model missing");
+    assert.equal(count("/studio.glb"), 0, "Compressed model failed to decode");
+    assert.equal(count("/px4-jmavsim-jmavsim-b270-0994.json"), 1);
+    assert.equal(count("/map-light.webp") + count("/map-dark.webp"), 0, "Map loaded before scrolling");
     if (reducedMotion === "no-preference") {
       await checkAutoplay(page, film);
+      assert.equal(count("/map-light.webp"), 1, "Visible map should be shared");
+      assert.equal(count("/map-dark.webp"), 0, "Inactive map theme fetched");
       assert.deepEqual(failures, []);
       console.log(`Verified autoplay at ${width}px`);
       return;
@@ -144,7 +167,20 @@ async function checkPage(browser, width, reducedMotion) {
     for (let i = 2; i <= 6; i++) {
       await page.locator(`.gap-rqtabs > [data-value="rq${i}"]`).click();
       await page.locator(`h3#rq${i}`).waitFor();
-      if (i === 3) await island("Rq3Figure");
+      if (i === 3) {
+        const rq3 = await island("Rq3Figure");
+        const map = rq3.locator('image[href^="blob:"]').first();
+        await reveal(rq3.locator('svg[aria-label*="flight paths"]').first());
+        await map.waitFor({ state: "attached", timeout: 10000 });
+        const light = await map.getAttribute("href");
+        await page.locator("#theme-toggle").evaluate(button => button.click());
+        await page.waitForFunction(old => {
+          const active = document.querySelector('astro-island[component-url*="/Rq3Figure."] image[href^="blob:"]');
+          return active && active.getAttribute("href") !== old;
+        }, light, { timeout: 10000 });
+        assert.equal(count("/map-dark.webp"), 1);
+        await page.locator("#theme-toggle").evaluate(button => button.click());
+      }
       if (i === 6) {
         const trials = await island("RealFlightPlayer");
         await trials.getByRole("button", { name: "Trial 7", exact: true }).click();

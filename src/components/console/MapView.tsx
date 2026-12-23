@@ -9,7 +9,7 @@
 // layer; each clock tick blits it and paints only the played part.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createSample, sampleAt, type Episode } from "../../lib/flight/episode";
-import { geoUrl, type Geo } from "../../lib/flight/geo";
+import { geoUrl, loadGeoImage, type Geo } from "../../lib/flight/geo";
 import { metres, sec } from "../../lib/gap/format";
 import {
   alpha,
@@ -81,20 +81,6 @@ function mapSummary(ep: Episode): string {
 // Basemap: the OSM layer cropped once per (episode, theme) around the path. The 4096 px source is
 // about 64 MB decoded, so only a crop is kept, and it is closed when replaced.
 
-const blobCache = new Map<string, Promise<Blob>>();
-function fetchBlob(url: string): Promise<Blob> {
-  let p = blobCache.get(url);
-  if (!p) {
-    p = fetch(url).then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return r.blob();
-    });
-    p.catch(() => blobCache.delete(url));
-    blobCache.set(url, p);
-  }
-  return p;
-}
-
 interface Basemap {
   image: ImageBitmap;
   /** Metres covered by the image. */
@@ -132,7 +118,7 @@ async function loadBasemap(
   const sy = Math.round((e.ymax - area.ymax) * ppm); // row 0 = north
   const sw = Math.max(1, Math.round((area.xmax - area.xmin) * ppm));
   const sh = Math.max(1, Math.round((area.ymax - area.ymin) * ppm));
-  const blob = await fetchBlob(geoUrl(geo, file));
+  const blob = await loadGeoImage(geoUrl(geo, file));
   const max = 2048;
   const k = Math.min(1, max / Math.max(sw, sh));
   let image: ImageBitmap;
